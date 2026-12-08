@@ -1,37 +1,34 @@
-import type { AreaAnalysis, ClimateProfile, CropRecommendation, RiskClass, RiskRegion, SoilProfile } from "./types";
+import type { AreaAnalysis, ClimateProfile, RiskRegion, SoilProfile } from "./types";
+import { rankCrops, recommendationSummary } from "../shared/cropSuitability.mjs";
 
-const START_DATE = "20250101";
-const END_DATE = "20251231";
+export const CLIMATE_YEAR = new Date().getUTCFullYear() - 1;
+const START_DATE = `${CLIMATE_YEAR}-01-01`;
+const END_DATE = `${CLIMATE_YEAR}-12-31`;
 
-interface CropRule {
-  crop: string;
-  season: string;
-  waterNeed: "Low" | "Medium" | "High";
-  temp: [number, number];
-  rain: [number, number];
-  ph: [number, number];
-  texture: string[];
-  notes: string[];
-}
+export type PointResult = { status: "complete"; region: RiskRegion; analysis: AreaAnalysis }
+  | { status: "partial"; climate?: ClimateProfile; soil?: SoilProfile; currentWeather?: CurrentWeather; issues: string[] };
 
-const cropCatalog: CropRule[] = [
-  { crop: "Ragi", season: "Kharif", waterNeed: "Low", temp: [18, 34], rain: [450, 950], ph: [5.0, 7.5], texture: ["sandy loam", "loam", "clay loam"], notes: ["Good dryland resilience", "Suitable for Karnataka rainfed belts"] },
-  { crop: "Groundnut", season: "Kharif / Summer with irrigation", waterNeed: "Medium", temp: [22, 32], rain: [500, 1000], ph: [6.0, 7.5], texture: ["sandy loam", "loam"], notes: ["Performs well in well-drained light soils", "Sensitive to waterlogging"] },
-  { crop: "Red gram / Pigeon pea", season: "Kharif", waterNeed: "Low", temp: [20, 35], rain: [500, 900], ph: [5.5, 7.5], texture: ["sandy loam", "loam", "clay loam"], notes: ["Useful contingency crop", "Tolerates moderate dry spells"] },
-  { crop: "Maize", season: "Kharif / Rabi with irrigation", waterNeed: "Medium", temp: [18, 32], rain: [600, 1100], ph: [5.8, 7.5], texture: ["loam", "clay loam"], notes: ["Good where rainfall is reliable", "Needs moisture during tasseling"] },
-  { crop: "Tomato", season: "Rabi / Summer with irrigation", waterNeed: "High", temp: [18, 30], rain: [500, 900], ph: [6.0, 7.0], texture: ["sandy loam", "loam"], notes: ["High-value option with irrigation", "Needs flood and heat protection"] },
-  { crop: "Beans", season: "Kharif / Rabi", waterNeed: "Medium", temp: [16, 30], rain: [500, 900], ph: [6.0, 7.5], texture: ["loam", "sandy loam"], notes: ["Good peri-urban vegetable option", "Avoid waterlogged plots"] },
-  { crop: "Leafy vegetables", season: "Year-round with irrigation", waterNeed: "High", temp: [15, 30], rain: [450, 900], ph: [6.0, 7.5], texture: ["loam", "sandy loam"], notes: ["Fast return crop", "Sensitive to heat and excess rain"] },
-  { crop: "Fodder maize", season: "Kharif / irrigated blocks", waterNeed: "Medium", temp: [18, 34], rain: [550, 1100], ph: [5.8, 7.8], texture: ["loam", "clay loam", "sandy loam"], notes: ["Useful for mixed farming", "Can tolerate moderate heat"] },
-  { crop: "Marigold / floriculture", season: "Rabi / irrigated", waterNeed: "Medium", temp: [18, 32], rain: [500, 900], ph: [6.0, 7.5], texture: ["sandy loam", "loam"], notes: ["High-value peri-urban crop", "Needs heat and drainage management"] },
-  { crop: "Grapes", season: "Perennial horticulture", waterNeed: "High", temp: [15, 35], rain: [500, 900], ph: [6.0, 7.5], texture: ["sandy loam", "loam"], notes: ["Needs assured irrigation and management", "Disease risk rises with excess humidity"] },
-];
+export interface CurrentWeather { temperatureC: number; apparentTemperatureC: number; relativeHumidityPct: number; precipitationMm: number; windKmh: number; observedAt: string; }
 
-export async function analyzePoint(lat: number, lon: number, label = "Clicked map location"): Promise<{
-  region: RiskRegion;
-  analysis: AreaAnalysis;
-}> {
-  const [climate, soil] = await Promise.all([fetchClimate(lat, lon), fetchSoil(lat, lon)]);
+export async function analyzePoint(lat: number, lon: number, label = "Clicked map location", signal?: AbortSignal): Promise<PointResult> {
+  const [climateResult, soilResult, weatherResult] = await Promise.allSettled([fetchClimate(lat, lon, signal), fetchSoil(lat, lon, signal), fetchCurrentWeather(lat, lon, signal)]);
+  if (signal?.aborted) throw new DOMException("Selection cancelled", "AbortError");
+  if (climateResult.status === "rejected" || soilResult.status === "rejected") {
+    return {
+      status: "partial",
+      climate: climateResult.status === "fulfilled" ? climateResult.value : undefined,
+      soil: soilResult.status === "fulfilled" ? soilResult.value : undefined,
+      currentWeather: weatherResult.status === "fulfilled" ? weatherResult.value : undefined,
+      issues: [climateResult, soilResult, weatherResult].flatMap((result, index) => result.status === "rejected"
+        ? [`${["Climate", "Soil", "Current weather"][index]}: ${result.reason instanceof Error && result.reason.name === "TimeoutError"
+          ? index === 1 ? "SoilGrids is temporarily unavailable; its public API has been paused by the provider. No soil values are being substituted. Retry later or use a soil test."
+            : `${["Open-Meteo Historical Weather", "SoilGrids", "Open-Meteo Current Weather"][index]} did not respond in time. Retry this location.`
+          : result.reason instanceof Error ? result.reason.message : "Data service unavailable"}`] : []),
+    };
+  }
+  const climate = climateResult.value;
+  const soil = soilResult.value;
+  const currentWeather = weatherResult.status === "fulfilled" ? weatherResult.value : undefined;
   const hazards = hazardsFromProfiles(climate, soil);
   const region: RiskRegion = {
     id: `custom-${lat.toFixed(4)}-${lon.toFixed(4)}`,
@@ -59,12 +56,13 @@ export async function analyzePoint(lat: number, lon: number, label = "Clicked ma
     generatedAt: new Date().toISOString(),
     dataMode: "real-api",
     sources: [
-      `NASA POWER daily AG API (${START_DATE}-${END_DATE})`,
+      `Open-Meteo Historical Weather API reanalysis (${START_DATE} to ${END_DATE})`,
       "ISRIC SoilGrids v2.0 point query",
       "Client-side crop suitability rules adapted from FAO ECOCROP-style constraints",
     ],
     climate,
     soil,
+    currentWeather,
     cropSuitability,
     surroundings: {
       bufferKm: 5,
@@ -74,44 +72,52 @@ export async function analyzePoint(lat: number, lon: number, label = "Clicked ma
         `Surface soil is ${soil.texture} with ${soil.fertility.toLowerCase()} fertility and ${soil.drainage.toLowerCase()} drainage.`,
       ],
     },
-    recommendationSummary: `${cropSuitability[0].crop} is the best-ranked crop for this clicked point (${cropSuitability[0].score}/100) based on climate, soil and water-stress fit.`,
+    recommendationSummary: recommendationSummary(cropSuitability),
   };
 
-  return { region, analysis };
+  return { status: "complete", region, analysis };
 }
 
-async function fetchClimate(lat: number, lon: number): Promise<ClimateProfile> {
+export async function fetchCurrentWeather(lat: number, lon: number, signal?: AbortSignal): Promise<CurrentWeather> {
+  const params = new URLSearchParams({ latitude: String(lat), longitude: String(lon), current: "temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,wind_speed_10m", timezone: "auto" });
+  const response = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`, { signal: AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(12000)]) });
+  if (!response.ok) throw new Error(`Open-Meteo request failed (${response.status}).`);
+  const { current } = await response.json();
+  if (!current || !Number.isFinite(Number(current.temperature_2m))) throw new Error("Current weather is unavailable for this point.");
+  return { temperatureC: Number(current.temperature_2m), apparentTemperatureC: Number(current.apparent_temperature), relativeHumidityPct: Number(current.relative_humidity_2m), precipitationMm: Number(current.precipitation), windKmh: Number(current.wind_speed_10m), observedAt: String(current.time) };
+}
+
+async function fetchClimate(lat: number, lon: number, signal?: AbortSignal): Promise<ClimateProfile> {
   const params = new URLSearchParams({
-    parameters: "T2M,T2M_MAX,T2M_MIN,PRECTOTCORR,RH2M,WS2M",
-    community: "AG",
-    longitude: String(lon),
     latitude: String(lat),
-    start: START_DATE,
-    end: END_DATE,
-    format: "JSON",
+    longitude: String(lon),
+    start_date: START_DATE,
+    end_date: END_DATE,
+    daily: "temperature_2m_mean,temperature_2m_max,temperature_2m_min,precipitation_sum,relative_humidity_2m_mean,wind_speed_10m_mean",
+    timezone: "auto",
+    wind_speed_unit: "ms",
   });
-  const response = await fetch(`https://power.larc.nasa.gov/api/temporal/daily/point?${params}`, { signal: AbortSignal.timeout(25000) });
-  if (!response.ok) throw new Error(`NASA POWER request failed (${response.status}).`);
+  const response = await fetch(`https://archive-api.open-meteo.com/v1/archive?${params}`, { signal: AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(20000)]) });
+  if (!response.ok) throw new Error(`Open-Meteo historical weather request failed (${response.status}).`);
 
   const json = await response.json();
-  const data = json.properties.parameter;
-  for (const key of ["T2M", "T2M_MAX", "T2M_MIN", "PRECTOTCORR", "RH2M", "WS2M"]) {
-    if (!data[key] || !Object.values(data[key]).some(value => value !== null && validNumber(Number(value)))) {
-      throw new Error("Climate observations are unavailable for this location.");
-    }
-  }
-  const rainfall = Object.values(data.PRECTOTCORR).map(Number).filter(validNumber);
-  const temp = Object.values(data.T2M).map(Number).filter(validNumber);
-  const tempMax = Object.values(data.T2M_MAX).map(Number).filter(validNumber);
-  const tempMin = Object.values(data.T2M_MIN).map(Number).filter(validNumber);
-  const humidity = Object.values(data.RH2M).map(Number).filter(validNumber);
-  const wind = Object.values(data.WS2M).map(Number).filter(validNumber);
-  const dates = Object.keys(data.PRECTOTCORR);
-  const monsoonRain = dates.reduce((sumValue, date) => {
-    const month = Number(date.slice(4, 6));
-    const value = Number(data.PRECTOTCORR[date]);
-    return month >= 6 && month <= 9 && validNumber(value) ? sumValue + value : sumValue;
+  const data = json.daily;
+  if (!data?.time || data.time.length < 330) throw new Error("A sufficiently complete year of historical climate data is unavailable for this location.");
+  const values = (key: string) => (data[key] as Array<number | null> ?? []).filter(value => value != null).map(Number).filter(validNumber);
+  const rainfall = values("precipitation_sum");
+  const temp = values("temperature_2m_mean");
+  const tempMax = values("temperature_2m_max");
+  const tempMin = values("temperature_2m_min");
+  const humidity = values("relative_humidity_2m_mean");
+  const wind = values("wind_speed_10m_mean");
+  const monsoonRain = (data.time as string[]).reduce((total, date, index) => {
+    const month = Number(date.slice(5, 7));
+    const value = Number((data.precipitation_sum as Array<number | null>)[index]);
+    return month >= 6 && month <= 9 && validNumber(value) ? total + value : total;
   }, 0);
+  if ([temp.length, tempMax.length, tempMin.length, rainfall.length, humidity.length, wind.length].some(count => count < 330)) {
+    throw new Error("Historical weather coverage is incomplete for one or more climate measures at this location.");
+  }
 
   return {
     annualRainfallMm: round(sum(rainfall), 1),
@@ -126,12 +132,12 @@ async function fetchClimate(lat: number, lon: number): Promise<ClimateProfile> {
   };
 }
 
-async function fetchSoil(lat: number, lon: number): Promise<SoilProfile> {
+async function fetchSoil(lat: number, lon: number, signal?: AbortSignal): Promise<SoilProfile> {
   const params = new URLSearchParams({ lon: String(lon), lat: String(lat), depth: "0-5cm", value: "mean" });
   for (const property of ["phh2o", "soc", "nitrogen", "clay", "sand", "silt", "cec"]) {
     params.append("property", property);
   }
-  const response = await fetch(`https://rest.isric.org/soilgrids/v2.0/properties/query?${params}`, { signal: AbortSignal.timeout(25000) });
+  const response = await fetch(`https://rest.isric.org/soilgrids/v2.0/properties/query?${params}`, { signal: AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(12000)]) });
   if (!response.ok) throw new Error(`SoilGrids request failed (${response.status}).`);
 
   const json = await response.json();
@@ -159,33 +165,6 @@ async function fetchSoil(lat: number, lon: number): Promise<SoilProfile> {
   };
 }
 
-function rankCrops(climate: ClimateProfile, soil: SoilProfile, region: RiskRegion): CropRecommendation[] {
-  return cropCatalog
-    .map((crop) => {
-      const climateFit = bandScore(climate.avgTempC, crop.temp[0], crop.temp[1]) * 0.28
-        + bandScore(climate.annualRainfallMm, crop.rain[0], crop.rain[1]) * 0.22;
-      const soilFit = bandScore(soil.ph, crop.ph[0], crop.ph[1]) * 0.18
-        + (crop.texture.includes(soil.texture) ? 100 : 68) * 0.12
-        + fertilityScore(soil.fertility) * 0.08;
-      const riskPenalty = cropRiskPenalty(crop, region, climate, soil);
-      const score = clamp(climateFit + soilFit + localCropBonus(crop.crop, region.dominantCrops) - riskPenalty, 0, 100);
-
-      const fit: RiskClass = score >= 75 ? "Very High" : score >= 55 ? "High" : score >= 35 ? "Moderate" : "Low";
-      return {
-        crop: crop.crop,
-        score: Math.round(score),
-        fit,
-        season: crop.season,
-        waterNeed: crop.waterNeed,
-        expectedEfficiency: score >= 75 ? "High input efficiency expected" : score >= 55 ? "Good with management" : score >= 35 ? "Suitable only with safeguards" : "Not preferred for this area",
-        reasons: [...crop.notes, `Climate match: ${Math.round(climateFit)} / 50`, `Soil match: ${Math.round(soilFit)} / 38`],
-        warnings: buildCropWarnings(crop, climate, soil, region),
-      };
-    })
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 6);
-}
-
 function hazardsFromProfiles(climate: ClimateProfile, soil: SoilProfile) {
   return {
     flood: clamp((climate.monsoonRainfallMm - 350) * 0.12 + (soil.drainage === "Poor" ? 35 : soil.drainage === "Moderate" ? 20 : 8), 10, 95),
@@ -210,45 +189,6 @@ function buildDecisionSupport(hazards: { flood: number; heat: number; drought: n
   };
 }
 
-function cropRiskPenalty(crop: CropRule, region: RiskRegion, climate: ClimateProfile, soil: SoilProfile) {
-  let penalty = 0;
-  if (climate.heatStressDays > 45 && crop.temp[1] <= 34) penalty += 5;
-  if (climate.drySpellDays > 220 && crop.waterNeed === "Medium") penalty += 5;
-  if (crop.waterNeed === "High" && region.hazards.drought > 60) penalty += 14;
-  if (crop.waterNeed === "High" && climate.drySpellDays > 160) penalty += 8;
-  if (region.hazards.flood > 65 && ["Tomato", "Leafy vegetables", "Groundnut", "Beans"].includes(crop.crop)) penalty += 12;
-  if (region.hazards.heat > 65 && crop.temp[1] <= 32) penalty += 10;
-  if (soil.drainage === "Poor" && ["Tomato", "Groundnut", "Leafy vegetables"].includes(crop.crop)) penalty += 12;
-  return penalty;
-}
-
-function localCropBonus(crop: string, dominantCrops: string[]) {
-  const cropName = crop.toLowerCase();
-  const aliases: Record<string, string[]> = {
-    "red gram / pigeon pea": ["pulses"],
-    maize: ["maize"],
-    "fodder maize": ["fodder", "maize"],
-    "marigold / floriculture": ["flowers", "floriculture"],
-    tomato: ["tomato", "vegetables"],
-    beans: ["beans", "vegetables"],
-    "leafy vegetables": ["leafy vegetables", "vegetables"],
-    grapes: ["grapes"],
-    groundnut: ["groundnut", "oilseeds"],
-    ragi: ["ragi", "millets"],
-  };
-  return dominantCrops.some((cropValue) => (aliases[cropName] ?? [cropName]).some((alias) => cropValue.toLowerCase().includes(alias))) ? 8 : 0;
-}
-
-function buildCropWarnings(crop: CropRule, climate: ClimateProfile, soil: SoilProfile, region: RiskRegion) {
-  const warnings = [];
-  if (climate.maxTempC >= 36 && crop.temp[1] <= 32) warnings.push("Heat stress protection needed during peak summer.");
-  if (region.hazards.flood >= 65) warnings.push("Use raised beds or avoid low-lying plots during monsoon.");
-  if (crop.waterNeed === "High" && region.hazards.drought >= 60) warnings.push("Needs assured irrigation; not ideal for rainfed plots.");
-  if (soil.ph < crop.ph[0] || soil.ph > crop.ph[1]) warnings.push(`Soil pH ${soil.ph} is outside the preferred range.`);
-  if (!warnings.length) warnings.push("No major constraint detected from available climate and soil indicators.");
-  return warnings;
-}
-
 function classifyTexture(sand: number, clay: number) {
   if (sand >= 55 && clay < 25) return "sandy loam";
   if (clay >= 35) return "clay loam";
@@ -266,16 +206,6 @@ function classifyDrainage(sand: number, clay: number) {
   if (clay >= 38) return "Poor";
   if (sand >= 48) return "Good";
   return "Moderate";
-}
-
-function bandScore(value: number, minValue: number, maxValue: number) {
-  if (value >= minValue && value <= maxValue) return 100;
-  const distance = value < minValue ? minValue - value : value - maxValue;
-  return clamp(100 - distance * 8, 0, 100);
-}
-
-function fertilityScore(fertility: SoilProfile["fertility"]) {
-  return { High: 100, Medium: 74, Low: 48 }[fertility];
 }
 
 function sum(values: number[]) {

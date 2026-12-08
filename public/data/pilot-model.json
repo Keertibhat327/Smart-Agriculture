@@ -1,0 +1,798 @@
+{
+  "name": "Bengaluru Rural / Hoskote pilot",
+  "areaId": "hos-03",
+  "scope": "Historical district-level crop yield; Hoskote climate grid is a regional proxy",
+  "algorithm": "Random Forest regression",
+  "task": "Retrospective yield index estimation from crop, season and observed seasonal climate",
+  "generatedAt": "2026-10-12T13:23:16.357581+00:00",
+  "trainYears": "1997-2010",
+  "testYears": "2011-2014",
+  "trainRows": 292,
+  "testRows": 80,
+  "crops": [
+    "Arhar/Tur",
+    "Gram",
+    "Groundnut",
+    "Horse-gram",
+    "Maize",
+    "Moong(Green Gram)",
+    "Onion",
+    "Potato",
+    "Ragi",
+    "Rapeseed &Mustard",
+    "Rice",
+    "Sesamum",
+    "Sunflower",
+    "Urad"
+  ],
+  "mae": 0.2171,
+  "baselineMae": 0.2222,
+  "r2": -0.1096,
+  "beatsBaseline": true,
+  "predictions": [
+    {
+      "year": 2011,
+      "crop": "Arhar/Tur",
+      "season": "Kharif",
+      "observed": 0.852,
+      "predicted": 1.009,
+      "baseline": 1
+    },
+    {
+      "year": 2011,
+      "crop": "Gram",
+      "season": "Rabi",
+      "observed": 0.684,
+      "predicted": 1.015,
+      "baseline": 1
+    },
+    {
+      "year": 2011,
+      "crop": "Groundnut",
+      "season": "Kharif",
+      "observed": 1.378,
+      "predicted": 1.011,
+      "baseline": 1
+    },
+    {
+      "year": 2011,
+      "crop": "Groundnut",
+      "season": "Rabi",
+      "observed": 0.918,
+      "predicted": 1.024,
+      "baseline": 1
+    },
+    {
+      "year": 2011,
+      "crop": "Horse-gram",
+      "season": "Kharif",
+      "observed": 1.177,
+      "predicted": 0.974,
+      "baseline": 1
+    },
+    {
+      "year": 2011,
+      "crop": "Horse-gram",
+      "season": "Rabi",
+      "observed": 0.855,
+      "predicted": 0.963,
+      "baseline": 1
+    },
+    {
+      "year": 2011,
+      "crop": "Maize",
+      "season": "Kharif",
+      "observed": 1.102,
+      "predicted": 1.017,
+      "baseline": 1
+    },
+    {
+      "year": 2011,
+      "crop": "Maize",
+      "season": "Rabi",
+      "observed": 1.219,
+      "predicted": 1.025,
+      "baseline": 1
+    },
+    {
+      "year": 2011,
+      "crop": "Maize",
+      "season": "Summer",
+      "observed": 1.211,
+      "predicted": 0.916,
+      "baseline": 1
+    },
+    {
+      "year": 2011,
+      "crop": "Moong(Green Gram)",
+      "season": "Kharif",
+      "observed": 1.523,
+      "predicted": 1.034,
+      "baseline": 1
+    },
+    {
+      "year": 2011,
+      "crop": "Onion",
+      "season": "Kharif",
+      "observed": 0.919,
+      "predicted": 1.007,
+      "baseline": 1
+    },
+    {
+      "year": 2011,
+      "crop": "Potato",
+      "season": "Kharif",
+      "observed": 1.735,
+      "predicted": 1.019,
+      "baseline": 1
+    },
+    {
+      "year": 2011,
+      "crop": "Potato",
+      "season": "Rabi",
+      "observed": 1.193,
+      "predicted": 1.008,
+      "baseline": 1
+    },
+    {
+      "year": 2011,
+      "crop": "Potato",
+      "season": "Summer",
+      "observed": 0.852,
+      "predicted": 0.917,
+      "baseline": 1
+    },
+    {
+      "year": 2011,
+      "crop": "Ragi",
+      "season": "Kharif",
+      "observed": 1.139,
+      "predicted": 1.008,
+      "baseline": 1
+    },
+    {
+      "year": 2011,
+      "crop": "Ragi",
+      "season": "Rabi",
+      "observed": 1.226,
+      "predicted": 1.036,
+      "baseline": 1
+    },
+    {
+      "year": 2011,
+      "crop": "Ragi",
+      "season": "Summer",
+      "observed": 0.982,
+      "predicted": 0.911,
+      "baseline": 1
+    },
+    {
+      "year": 2011,
+      "crop": "Rapeseed &Mustard",
+      "season": "Rabi",
+      "observed": 1.199,
+      "predicted": 1.018,
+      "baseline": 1
+    },
+    {
+      "year": 2011,
+      "crop": "Rice",
+      "season": "Kharif",
+      "observed": 1.244,
+      "predicted": 1.02,
+      "baseline": 1
+    },
+    {
+      "year": 2011,
+      "crop": "Rice",
+      "season": "Summer",
+      "observed": 1.122,
+      "predicted": 0.962,
+      "baseline": 1
+    },
+    {
+      "year": 2011,
+      "crop": "Sesamum",
+      "season": "Kharif",
+      "observed": 0.928,
+      "predicted": 1.008,
+      "baseline": 1
+    },
+    {
+      "year": 2011,
+      "crop": "Sunflower",
+      "season": "Summer",
+      "observed": 1.281,
+      "predicted": 0.917,
+      "baseline": 1
+    },
+    {
+      "year": 2012,
+      "crop": "Arhar/Tur",
+      "season": "Kharif",
+      "observed": 0.845,
+      "predicted": 0.925,
+      "baseline": 1
+    },
+    {
+      "year": 2012,
+      "crop": "Gram",
+      "season": "Rabi",
+      "observed": 1.087,
+      "predicted": 0.9,
+      "baseline": 1
+    },
+    {
+      "year": 2012,
+      "crop": "Groundnut",
+      "season": "Kharif",
+      "observed": 0.559,
+      "predicted": 0.93,
+      "baseline": 1
+    },
+    {
+      "year": 2012,
+      "crop": "Groundnut",
+      "season": "Rabi",
+      "observed": 1.889,
+      "predicted": 0.901,
+      "baseline": 1
+    },
+    {
+      "year": 2012,
+      "crop": "Horse-gram",
+      "season": "Kharif",
+      "observed": 0.761,
+      "predicted": 0.89,
+      "baseline": 1
+    },
+    {
+      "year": 2012,
+      "crop": "Horse-gram",
+      "season": "Rabi",
+      "observed": 0.648,
+      "predicted": 0.885,
+      "baseline": 1
+    },
+    {
+      "year": 2012,
+      "crop": "Maize",
+      "season": "Kharif",
+      "observed": 0.764,
+      "predicted": 0.941,
+      "baseline": 1
+    },
+    {
+      "year": 2012,
+      "crop": "Maize",
+      "season": "Rabi",
+      "observed": 1.142,
+      "predicted": 0.899,
+      "baseline": 1
+    },
+    {
+      "year": 2012,
+      "crop": "Maize",
+      "season": "Summer",
+      "observed": 1.223,
+      "predicted": 0.92,
+      "baseline": 1
+    },
+    {
+      "year": 2012,
+      "crop": "Onion",
+      "season": "Kharif",
+      "observed": 0.987,
+      "predicted": 0.925,
+      "baseline": 1
+    },
+    {
+      "year": 2012,
+      "crop": "Potato",
+      "season": "Kharif",
+      "observed": 1.341,
+      "predicted": 0.927,
+      "baseline": 1
+    },
+    {
+      "year": 2012,
+      "crop": "Potato",
+      "season": "Rabi",
+      "observed": 0.889,
+      "predicted": 0.895,
+      "baseline": 1
+    },
+    {
+      "year": 2012,
+      "crop": "Potato",
+      "season": "Summer",
+      "observed": 1.287,
+      "predicted": 0.92,
+      "baseline": 1
+    },
+    {
+      "year": 2012,
+      "crop": "Ragi",
+      "season": "Kharif",
+      "observed": 1.13,
+      "predicted": 0.928,
+      "baseline": 1
+    },
+    {
+      "year": 2012,
+      "crop": "Ragi",
+      "season": "Rabi",
+      "observed": 0.877,
+      "predicted": 0.898,
+      "baseline": 1
+    },
+    {
+      "year": 2012,
+      "crop": "Ragi",
+      "season": "Summer",
+      "observed": 0.764,
+      "predicted": 0.913,
+      "baseline": 1
+    },
+    {
+      "year": 2012,
+      "crop": "Rice",
+      "season": "Kharif",
+      "observed": 1.09,
+      "predicted": 0.91,
+      "baseline": 1
+    },
+    {
+      "year": 2012,
+      "crop": "Rice",
+      "season": "Summer",
+      "observed": 1.039,
+      "predicted": 0.971,
+      "baseline": 1
+    },
+    {
+      "year": 2012,
+      "crop": "Sesamum",
+      "season": "Kharif",
+      "observed": 0.565,
+      "predicted": 0.926,
+      "baseline": 1
+    },
+    {
+      "year": 2012,
+      "crop": "Urad",
+      "season": "Kharif",
+      "observed": 1.882,
+      "predicted": 0.925,
+      "baseline": 1
+    },
+    {
+      "year": 2013,
+      "crop": "Arhar/Tur",
+      "season": "Kharif",
+      "observed": 0.887,
+      "predicted": 1.159,
+      "baseline": 1
+    },
+    {
+      "year": 2013,
+      "crop": "Gram",
+      "season": "Rabi",
+      "observed": 1.281,
+      "predicted": 0.993,
+      "baseline": 1
+    },
+    {
+      "year": 2013,
+      "crop": "Groundnut",
+      "season": "Kharif",
+      "observed": 0.472,
+      "predicted": 1.159,
+      "baseline": 1
+    },
+    {
+      "year": 2013,
+      "crop": "Horse-gram",
+      "season": "Kharif",
+      "observed": 0.916,
+      "predicted": 1.151,
+      "baseline": 1
+    },
+    {
+      "year": 2013,
+      "crop": "Horse-gram",
+      "season": "Rabi",
+      "observed": 0.867,
+      "predicted": 0.944,
+      "baseline": 1
+    },
+    {
+      "year": 2013,
+      "crop": "Maize",
+      "season": "Kharif",
+      "observed": 0.65,
+      "predicted": 1.153,
+      "baseline": 1
+    },
+    {
+      "year": 2013,
+      "crop": "Maize",
+      "season": "Rabi",
+      "observed": 1.156,
+      "predicted": 1.007,
+      "baseline": 1
+    },
+    {
+      "year": 2013,
+      "crop": "Maize",
+      "season": "Summer",
+      "observed": 1.153,
+      "predicted": 1.049,
+      "baseline": 1
+    },
+    {
+      "year": 2013,
+      "crop": "Moong(Green Gram)",
+      "season": "Kharif",
+      "observed": 1.384,
+      "predicted": 1.168,
+      "baseline": 1
+    },
+    {
+      "year": 2013,
+      "crop": "Onion",
+      "season": "Kharif",
+      "observed": 1.227,
+      "predicted": 1.156,
+      "baseline": 1
+    },
+    {
+      "year": 2013,
+      "crop": "Potato",
+      "season": "Kharif",
+      "observed": 1.381,
+      "predicted": 1.172,
+      "baseline": 1
+    },
+    {
+      "year": 2013,
+      "crop": "Potato",
+      "season": "Rabi",
+      "observed": 0.962,
+      "predicted": 0.987,
+      "baseline": 1
+    },
+    {
+      "year": 2013,
+      "crop": "Potato",
+      "season": "Summer",
+      "observed": 0.829,
+      "predicted": 1.03,
+      "baseline": 1
+    },
+    {
+      "year": 2013,
+      "crop": "Ragi",
+      "season": "Kharif",
+      "observed": 1.247,
+      "predicted": 1.174,
+      "baseline": 1
+    },
+    {
+      "year": 2013,
+      "crop": "Ragi",
+      "season": "Rabi",
+      "observed": 0.888,
+      "predicted": 1.017,
+      "baseline": 1
+    },
+    {
+      "year": 2013,
+      "crop": "Ragi",
+      "season": "Summer",
+      "observed": 1.008,
+      "predicted": 1.039,
+      "baseline": 1
+    },
+    {
+      "year": 2013,
+      "crop": "Rice",
+      "season": "Kharif",
+      "observed": 1.205,
+      "predicted": 1.154,
+      "baseline": 1
+    },
+    {
+      "year": 2013,
+      "crop": "Rice",
+      "season": "Summer",
+      "observed": 1.113,
+      "predicted": 1.03,
+      "baseline": 1
+    },
+    {
+      "year": 2013,
+      "crop": "Sesamum",
+      "season": "Kharif",
+      "observed": 1.113,
+      "predicted": 1.157,
+      "baseline": 1
+    },
+    {
+      "year": 2013,
+      "crop": "Sunflower",
+      "season": "Kharif",
+      "observed": 1.193,
+      "predicted": 1.155,
+      "baseline": 1
+    },
+    {
+      "year": 2014,
+      "crop": "Arhar/Tur",
+      "season": "Kharif",
+      "observed": 1.549,
+      "predicted": 0.997,
+      "baseline": 1
+    },
+    {
+      "year": 2014,
+      "crop": "Gram",
+      "season": "Rabi",
+      "observed": 1.219,
+      "predicted": 0.985,
+      "baseline": 1
+    },
+    {
+      "year": 2014,
+      "crop": "Groundnut",
+      "season": "Kharif",
+      "observed": 0.59,
+      "predicted": 0.999,
+      "baseline": 1
+    },
+    {
+      "year": 2014,
+      "crop": "Horse-gram",
+      "season": "Kharif",
+      "observed": 0.861,
+      "predicted": 0.962,
+      "baseline": 1
+    },
+    {
+      "year": 2014,
+      "crop": "Horse-gram",
+      "season": "Rabi",
+      "observed": 0.833,
+      "predicted": 0.94,
+      "baseline": 1
+    },
+    {
+      "year": 2014,
+      "crop": "Maize",
+      "season": "Kharif",
+      "observed": 0.733,
+      "predicted": 1.006,
+      "baseline": 1
+    },
+    {
+      "year": 2014,
+      "crop": "Maize",
+      "season": "Rabi",
+      "observed": 1.275,
+      "predicted": 0.995,
+      "baseline": 1
+    },
+    {
+      "year": 2014,
+      "crop": "Maize",
+      "season": "Summer",
+      "observed": 1.16,
+      "predicted": 1.039,
+      "baseline": 1
+    },
+    {
+      "year": 2014,
+      "crop": "Onion",
+      "season": "Kharif",
+      "observed": 0.954,
+      "predicted": 0.994,
+      "baseline": 1
+    },
+    {
+      "year": 2014,
+      "crop": "Potato",
+      "season": "Kharif",
+      "observed": 1.292,
+      "predicted": 1.01,
+      "baseline": 1
+    },
+    {
+      "year": 2014,
+      "crop": "Potato",
+      "season": "Rabi",
+      "observed": 1.117,
+      "predicted": 0.968,
+      "baseline": 1
+    },
+    {
+      "year": 2014,
+      "crop": "Potato",
+      "season": "Summer",
+      "observed": 0.809,
+      "predicted": 1.022,
+      "baseline": 1
+    },
+    {
+      "year": 2014,
+      "crop": "Ragi",
+      "season": "Kharif",
+      "observed": 1.243,
+      "predicted": 0.994,
+      "baseline": 1
+    },
+    {
+      "year": 2014,
+      "crop": "Ragi",
+      "season": "Rabi",
+      "observed": 0.986,
+      "predicted": 1.004,
+      "baseline": 1
+    },
+    {
+      "year": 2014,
+      "crop": "Ragi",
+      "season": "Summer",
+      "observed": 0.912,
+      "predicted": 1.03,
+      "baseline": 1
+    },
+    {
+      "year": 2014,
+      "crop": "Rice",
+      "season": "Kharif",
+      "observed": 1.315,
+      "predicted": 1.004,
+      "baseline": 1
+    },
+    {
+      "year": 2014,
+      "crop": "Rice",
+      "season": "Summer",
+      "observed": 1.009,
+      "predicted": 1.025,
+      "baseline": 1
+    },
+    {
+      "year": 2014,
+      "crop": "Sunflower",
+      "season": "Kharif",
+      "observed": 1.077,
+      "predicted": 0.968,
+      "baseline": 1
+    }
+  ],
+  "features": [
+    "Crop",
+    "Season",
+    "rain_mm",
+    "mean_temp_c",
+    "max_temp_c",
+    "humidity_pct",
+    "heat_days",
+    "dry_days"
+  ],
+  "featureImportance": [
+    {
+      "name": "categories__Crop_Arhar/Tur",
+      "value": 0.0018
+    },
+    {
+      "name": "categories__Crop_Gram",
+      "value": 0.0007
+    },
+    {
+      "name": "categories__Crop_Groundnut",
+      "value": 0.0056
+    },
+    {
+      "name": "categories__Crop_Horse-gram",
+      "value": 0.0204
+    },
+    {
+      "name": "categories__Crop_Maize",
+      "value": 0.0072
+    },
+    {
+      "name": "categories__Crop_Moong(Green Gram)",
+      "value": 0.0141
+    },
+    {
+      "name": "categories__Crop_Onion",
+      "value": 0.0004
+    },
+    {
+      "name": "categories__Crop_Potato",
+      "value": 0.0278
+    },
+    {
+      "name": "categories__Crop_Ragi",
+      "value": 0.0102
+    },
+    {
+      "name": "categories__Crop_Rapeseed &Mustard",
+      "value": 0.0004
+    },
+    {
+      "name": "categories__Crop_Rice",
+      "value": 0.0283
+    },
+    {
+      "name": "categories__Crop_Sesamum",
+      "value": 0.0003
+    },
+    {
+      "name": "categories__Crop_Sunflower",
+      "value": 0.0145
+    },
+    {
+      "name": "categories__Crop_Urad",
+      "value": 0.0003
+    },
+    {
+      "name": "categories__Season_Kharif",
+      "value": 0.0195
+    },
+    {
+      "name": "categories__Season_Rabi",
+      "value": 0.004
+    },
+    {
+      "name": "categories__Season_Summer",
+      "value": 0.0016
+    },
+    {
+      "name": "climate__rain_mm",
+      "value": 0.1499
+    },
+    {
+      "name": "climate__mean_temp_c",
+      "value": 0.1022
+    },
+    {
+      "name": "climate__max_temp_c",
+      "value": 0.076
+    },
+    {
+      "name": "climate__humidity_pct",
+      "value": 0.0866
+    },
+    {
+      "name": "climate__heat_days",
+      "value": 0.0182
+    },
+    {
+      "name": "climate__dry_days",
+      "value": 0.4102
+    }
+  ],
+  "sources": [
+    {
+      "name": "Public historical crop-production CSV mirror (not independently certified)",
+      "url": "https://raw.githubusercontent.com/dibyendubiswas1998/Crop-Production-Analysis/main/DATA/crop_production.csv",
+      "sha256": "5b2637058ca4aff2ef7c0e0f2f391bca712300d082693b585f489871fd91d520"
+    },
+    {
+      "name": "NASA POWER daily climate",
+      "url": "https://power.larc.nasa.gov/api/temporal/daily/point?parameters=T2M,T2M_MAX,PRECTOTCORR,RH2M&community=AG&latitude=13.07&longitude=77.8&start=19970101&end=20141231&format=JSON",
+      "sha256": "df7c503019df7a6a2273f23ae4876ef17d55ec7e82af5393dccfc5eacdd4034a"
+    }
+  ],
+  "limitations": [
+    "Yield index 1.0 is the training-period median for the same crop and season; not tonnes/ha or a suitability probability.",
+    "Public CSV provenance/units need verification against original government records; no fabricated crop labels.",
+    "Historical district boundary changes and the coarse climate grid can affect results.",
+    "Uses end-of-season observed weather: a retrospective experiment, not a sowing-time forecast.",
+    "No soil, irrigation, variety, pest or market labels. Do not apply this model to other regions or claim it recommends the best crop.",
+    "Hold-out results are reported even when the model fails to improve on the crop-season median baseline."
+  ]
+}

@@ -1,0 +1,16 @@
+[
+  {
+    "state": "Tamil Nadu",
+    "district": "The Nilgiris",
+    "crop": "Tea",
+    "elevationContext": "Reported by the district horticulture department among temperate crops grown at higher elevations.",
+    "source": "https://nilgiris.nic.in/departments/department-of-horticulture-and-plantation-crops/"
+  },
+  {
+    "state": "Tamil Nadu",
+    "district": "The Nilgiris",
+    "crop": "Coffee (Arabica & Robusta)",
+    "elevationContext": "Coffee is reported in district statistics; the district horticulture department describes coffee at mid-elevations.",
+    "source": "https://coffeeboard.gov.in/coffee-statistics.html"
+  }
+]

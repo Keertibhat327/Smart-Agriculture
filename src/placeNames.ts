@@ -1,6 +1,8 @@
 export interface PlaceName {
   name: string;
   region: string;
+  district: string | null;
+  state: string | null;
   resolved: boolean;
 }
 
@@ -11,7 +13,7 @@ export async function resolvePlaceName(lat: number, lon: number, signal: AbortSi
   const key = `${lat.toFixed(4)},${lon.toFixed(4)}`;
   const cached = cache.get(key);
   if (cached) return cached;
-  const fallback = { name: "Selected location", region: "Place name unavailable", resolved: false };
+  const fallback = { name: "Selected location", region: "Place name unavailable", district: null, state: null, resolved: false };
   try {
     const params = new URLSearchParams({ lat: String(lat), lon: String(lon), lang: "en", limit: "1", radius: "5" });
     const response = await fetch(`https://photon.komoot.io/reverse?${params}`, {
@@ -25,7 +27,7 @@ export async function resolvePlaceName(lat: number, lon: number, signal: AbortSi
     if (!locality) return fallback;
     const name = [...new Set([properties.district, locality].filter(Boolean))].join(", ");
     const region = [...new Set([properties.county, properties.state, properties.country].filter(Boolean))].join(", ");
-    const place = { name, region: region || "Selected area", resolved: true };
+    const place = { name, region: region || "Selected area", district: properties.district || properties.county || null, state: properties.state || null, resolved: true };
     cache.set(key, place);
     return place;
   } catch {

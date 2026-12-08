@@ -39,6 +39,7 @@ export interface RiskRegion {
 }
 
 export interface ClimateProfile {
+  elevationM?: number;
   annualRainfallMm: number;
   monsoonRainfallMm: number;
   avgTempC: number;
@@ -68,7 +69,7 @@ export interface CropRecommendation {
   score: number;
   fit: RiskClass;
   season: string;
-  waterNeed: "Low" | "Medium" | "High";
+  waterNeed: "Low" | "Medium" | "High" | "Unknown";
   expectedEfficiency: string;
   reasons: string[];
   warnings: string[];
@@ -77,11 +78,24 @@ export interface CropRecommendation {
 export interface AreaAnalysis {
   areaId: string;
   generatedAt: string;
-  dataMode: "real-api" | "mixed-real-estimated" | "estimated-fallback";
+  dataMode: "real-api" | "mixed-real-estimated" | "estimated-fallback" | "partial-real";
   sources: string[];
-  climate: ClimateProfile;
-  soil: SoilProfile;
+  climate: ClimateProfile | null;
+  soil: SoilProfile | null;
+  currentWeather?: { temperatureC: number; apparentTemperatureC: number; relativeHumidityPct: number; precipitationMm: number; windKmh: number; observedAt: string };
   cropSuitability: CropRecommendation[];
+  cropRecommendationMode?: "rule-based-screen" | "district-association-model";
+  districtCropEvidence?: {
+    state: string;
+    district: string;
+    knownMajorCrops: string[];
+    verifiedCrops: Array<{ crop: string; elevationContext: string; source: string }>;
+    predictions: Array<{ crop: string; associationScore: number; season: string; droughtTolerance: string; sourceLabelCount: number }>;
+    matchType?: "exact-district" | "nearest-district";
+    distanceKm?: number;
+    modelEvaluation?: { trainingRows: number; testRows: number; microF1: number; macroF1: number; top3LabelRecall: number };
+    note: string;
+  };
   surroundings: {
     bufferKm: number;
     notes: string[];

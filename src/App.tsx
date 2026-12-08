@@ -19,8 +19,9 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { loadClimateRiskData } from "./data";
-import { analyzePoint } from "./cropModel";
+import { loadClimateRiskData, loadDistrictCropModel } from "./data";
+import { analyzePoint, fetchCurrentWeather, type PointResult } from "./cropModel";
+import { rankCrops } from "../shared/cropSuitability.mjs";
 import { computeRisk, downloadBlob, riskColor } from "./risk";
 import type {
   ClimateRiskData,
@@ -30,9 +31,12 @@ import DetailsPanel from "./components/DetailsPanel";
 import DecisionTabs from "./components/DecisionTabs";
 import SdgPanel from "./components/SdgPanel";
 import CropFocus from "./components/CropFocus";
+import PointConditions from "./components/PointConditions";
 import { resolvePlaceName, type PlaceName } from "./placeNames";
+import { applyDistrictCropModel, attachDistrictCropContext, findDistrictCropRecord, findNearestDistrictCropRecord, type DistrictCropModel, type DistrictCropModelMetrics, type DistrictCropRecord } from "./districtCropModel";
 
 const RiskMap = lazy(() => import("./components/RiskMap"));
+const PilotModelPanel = lazy(() => import("./components/PilotModelPanel"));
 
 const initialWeights: HazardWeights = {
   flood: 0.34,
@@ -55,13 +59,19 @@ const hazardLabels: Record<HazardKey, string> = {
 export default function App() {
   const [theme, setTheme] = useState(() => localStorage.getItem("agri-theme") === "light" ? "light" : "dark");
   const [search, setSearch] = useState("");
+  const [placeResults, setPlaceResults] = useState<Array<{ name: string; detail: string; lat: number; lon: number }>>([]);
+  const [placeSearchLoading, setPlaceSearchLoading] = useState(false);
+  const [placeSearchError, setPlaceSearchError] = useState("");
   const [focusedCrop, setFocusedCrop] = useState<string | null>(null);
   const [cropOpen, setCropOpen] = useState(true);
   const [pointLocation, setPointLocation] = useState<[number, number] | null>(null);
   const requestId = useRef(0);
   const placeRequest = useRef<AbortController | null>(null);
   const [pointPlace, setPointPlace] = useState<PlaceName | null>(null);
-  const [scenarioEnabled, setScenarioEnabled] = useState(false);
+  const [selectedDistrictCropRecord, setSelectedDistrictCropRecord] = useState<DistrictCropRecord | undefined>();
+  const [selectedDistrictCropMetrics, setSelectedDistrictCropMetrics] = useState<DistrictCropModelMetrics | undefined>();
+  const [districtContextDistance, setDistrictContextDistance] = useState<number | undefined>();
+  const [scenarioEnabled, setScenarioEnabled] = useState(true);
   useEffect(() => { document.documentElement.dataset.theme = theme; localStorage.setItem("agri-theme", theme); }, [theme]);
   const [data, setData] = useState<ClimateRiskData | null>(null);
   const [loadError, setLoadError] = useState("");
@@ -72,10 +82,38 @@ export default function App() {
   const [customAnalysis, setCustomAnalysis] = useState<AreaAnalysis | null>(null);
   const [pointLoading, setPointLoading] = useState(false);
   const [pointError, setPointError] = useState("");
+  const [partialPoint, setPartialPoint] = useState<Extract<PointResult, { status: "partial" }> | null>(null);
   const [scenario, setScenario] = useState<ScenarioState>({
     rainfallDeltaPct: 0,
     temperatureDeltaC: 0,
   });
+
+  useEffect(() => {
+    const query = search.trim();
+    setPlaceResults([]);
+    setPlaceSearchError("");
+    if (query.length < 3) { setPlaceSearchLoading(false); return; }
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      setPlaceSearchLoading(true);
+      try {
+        const params = new URLSearchParams({ q: query, countrycode: "in", limit: "6", lang: "en" });
+        const response = await fetch(`https://photon.komoot.io/api/?${params}`, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]) });
+        if (!response.ok) throw new Error("Place search is temporarily unavailable.");
+        const json = await response.json();
+        setPlaceResults((json.features ?? []).flatMap((feature: any) => {
+          const [lon, lat] = feature.geometry?.coordinates ?? [];
+          if (!Number.isFinite(lat) || !Number.isFinite(lon)) return [];
+          const p = feature.properties ?? {};
+          const name = p.name ?? p.district ?? p.city ?? p.county;
+          return name ? [{ name, detail: [p.district, p.state, p.country].filter(Boolean).filter((v: string, i: number, a: string[]) => a.indexOf(v) === i).join(", "), lat, lon }] : [];
+        }));
+      } catch (error) {
+        if (!controller.signal.aborted) setPlaceSearchError(error instanceof Error ? error.message : "Place search failed.");
+      } finally { if (!controller.signal.aborted) setPlaceSearchLoading(false); }
+    }, 350);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [search]);
 
   useEffect(() => {
     loadClimateRiskData()
@@ -109,12 +147,21 @@ export default function App() {
     requestId.current += 1;
     placeRequest.current?.abort();
     setPointPlace(null);
+    setSelectedDistrictCropRecord(undefined);
+    setSelectedDistrictCropMetrics(undefined);
+    setDistrictContextDistance(undefined);
     setPointLoading(false);
     setPointLocation(null);
     setFocusedCrop(null);
     setCropOpen(true);
     setPointError("");
+    setPartialPoint(null);
     setSelectedId(id);
+    const region = data?.regions.find(item => item.id === id);
+    const snapshot = data?.areaAnalysis[id];
+    if (region && snapshot) fetchCurrentWeather(region.centroid[0], region.centroid[1])
+      .then(currentWeather => setCustomAnalysis({ ...snapshot, currentWeather }))
+      .catch(() => setCustomAnalysis(snapshot));
   };
 
   const handlePointAnalyze = useCallback(async (lat: number, lng: number) => {
@@ -123,18 +170,51 @@ export default function App() {
     const controller = new AbortController();
     placeRequest.current = controller;
     setPointPlace(null);
+    setSelectedDistrictCropRecord(undefined);
+    setSelectedDistrictCropMetrics(undefined);
+    setDistrictContextDistance(undefined);
     setPointLocation([lat, lng]);
     setCropOpen(false);
     setPointLoading(true);
     setPointError("");
+    setPartialPoint(null);
     const placePromise = resolvePlaceName(lat, lng, controller.signal).then(place => {
       if (currentRequest === requestId.current) setPointPlace(place);
       return place;
     });
     try {
       const label = `Clicked location (${lat.toFixed(3)}, ${lng.toFixed(3)})`;
-      const [result, place] = await Promise.all([analyzePoint(lat, lng, label), placePromise]);
+      const [result, place] = await Promise.all([analyzePoint(lat, lng, label, controller.signal), placePromise]);
       if (currentRequest !== requestId.current) return;
+      let districtCropRecord: DistrictCropRecord | undefined;
+      let districtCropModel: DistrictCropModel | undefined;
+      let contextDistance: number | undefined;
+      if (place.district && place.resolved) {
+        try {
+          const model = await loadDistrictCropModel();
+          if (currentRequest !== requestId.current) return;
+          districtCropModel = model;
+          districtCropRecord = findDistrictCropRecord(model, place.district, place.state);
+        } catch { /* Live point climate/soil analysis can still be displayed. */ }
+      }
+      if (!districtCropRecord) {
+        try {
+          districtCropModel ??= await loadDistrictCropModel();
+          if (currentRequest !== requestId.current) return;
+          const nearby = findNearestDistrictCropRecord(districtCropModel, lat, lng, place.state);
+          districtCropRecord = nearby?.record;
+          contextDistance = nearby?.distanceKm;
+        } catch { /* District context is optional; point observations remain independent. */ }
+      }
+      setSelectedDistrictCropRecord(districtCropRecord);
+      setDistrictContextDistance(contextDistance);
+      setSelectedDistrictCropMetrics(districtCropRecord && districtCropModel ? { trainingRows: districtCropModel.trainingRows, testRows: districtCropModel.testRows, ...districtCropModel.metrics } : undefined);
+      if (result.status === "partial") {
+        setPartialPoint(result);
+        return;
+      }
+      if (districtCropRecord && districtCropModel && !contextDistance) applyDistrictCropModel(result.analysis, districtCropRecord, districtCropModel);
+      else if (districtCropRecord && districtCropModel && contextDistance != null) attachDistrictCropContext(result.analysis, districtCropRecord, districtCropModel, "nearest-district", contextDistance);
       result.region.name = place.name;
       result.region.taluk = place.region;
       result.analysis.recommendationSummary = result.analysis.recommendationSummary.replace("this clicked point", place.name);
@@ -175,6 +255,8 @@ export default function App() {
       "data_mode",
       "placeholder_note",
       "calculation_mode",
+      "crop_recommendation_method",
+      "district_crop_evidence",
     ];
     const rows = (customRegion ? [...data.regions, customRegion] : data.regions).map((region) => {
       const result = computations[region.id];
@@ -192,14 +274,16 @@ export default function App() {
         Math.round(result.adjustedHazards.drought),
         region.exposure,
         region.vulnerability,
-        analysis?.climate.annualRainfallMm ?? "",
-        analysis?.soil.ph ?? "",
-        analysis?.soil.texture ?? "",
+        analysis?.climate?.annualRainfallMm ?? "",
+        analysis?.soil?.ph ?? "",
+        analysis?.soil?.texture ?? "",
         topCrop?.crop ?? "",
         topCrop?.score ?? "",
         analysis?.dataMode ?? "",
         region.notes,
         scenarioEnabled ? "Custom scenario" : "Default assessment",
+        analysis?.cropRecommendationMode ?? "Rule-based climate/soil screen",
+        analysis?.districtCropEvidence ? `${analysis.districtCropEvidence.district}, ${analysis.districtCropEvidence.state}: ${analysis.districtCropEvidence.knownMajorCrops.join("; ")}` : "",
       ].map(csvEscape).join(",");
     });
 
@@ -215,7 +299,7 @@ export default function App() {
     doc.text("Agricultural Climate Risk Report", 14, 18);
     doc.setFontSize(10);
     doc.text("BAIP508 - Karnataka / India point-ready analysis", 14, 26);
-    doc.text("Public climate/soil indicators; rule-based crop ranking and estimated risk inputs.", 14, 32);
+    doc.text("Public climate/soil indicators; exploratory crop associations or rule-based screen; risk limitations apply.", 14, 32);
     doc.text(scenarioEnabled ? "Calculation: Custom scenario assumptions" : "Calculation: Default assessment", 14, 38);
 
     doc.setFontSize(12);
@@ -234,9 +318,11 @@ export default function App() {
       ? customAnalysis
       : data?.areaAnalysis[selectedRegion.id];
     if (analysis) {
-      doc.text(`Rainfall: ${analysis.climate.annualRainfallMm} mm; Avg temp: ${analysis.climate.avgTempC} C`, 14, 106);
-      doc.text(`Soil: pH ${analysis.soil.ph}, ${analysis.soil.texture}, ${analysis.soil.fertility} fertility`, 14, 112);
-      doc.text(`Best crop: ${analysis.cropSuitability[0].crop} (${analysis.cropSuitability[0].score}/100)`, 14, 118);
+      doc.text(analysis.climate ? `Rainfall: ${analysis.climate.annualRainfallMm} mm; Avg temp: ${analysis.climate.avgTempC} C` : "Climate data unavailable", 14, 106);
+      doc.text(analysis.soil ? `Soil: pH ${analysis.soil.ph}, ${analysis.soil.texture}, ${analysis.soil.fertility} fertility` : "Soil data unavailable", 14, 112);
+      const best = analysis.cropSuitability[0];
+      doc.text(best ? `Candidate crop: ${best.crop} (${best.score}/100 ${analysis.cropRecommendationMode === "district-association-model" ? "association" : "screen"})` : "No supported crop recommendation for this location.", 14, 118);
+      if (analysis.districtCropEvidence) doc.text("District model: association with listed major crops only; not yield/suitability. Workbook source/year unverified.", 14, 124);
     }
 
     const adviceY = analysis ? 130 : 110;
@@ -275,6 +361,28 @@ export default function App() {
   const selectedAnalysis = customAnalysis && selectedRegion.id === customAnalysis.areaId
     ? customAnalysis
     : data.areaAnalysis[selectedRegion.id];
+  const selectedPointId = pointLocation ? `custom-${pointLocation[0].toFixed(4)}-${pointLocation[1].toFixed(4)}` : null;
+  const baseScenarioClimate = pointLocation ? partialPoint?.climate ?? (customAnalysis?.areaId === selectedPointId ? customAnalysis.climate : null) : selectedAnalysis?.climate;
+  const baseScenarioSoil = pointLocation ? partialPoint?.soil ?? (customAnalysis?.areaId === selectedPointId ? customAnalysis.soil : null) : selectedAnalysis?.soil;
+  const scenarioClimate = baseScenarioClimate ? {
+    ...baseScenarioClimate,
+    annualRainfallMm: Math.max(0, Number((baseScenarioClimate.annualRainfallMm * (1 + scenario.rainfallDeltaPct / 100)).toFixed(1))),
+    monsoonRainfallMm: Math.max(0, Number((baseScenarioClimate.monsoonRainfallMm * (1 + scenario.rainfallDeltaPct / 100)).toFixed(1))),
+    avgTempC: Number((baseScenarioClimate.avgTempC + scenario.temperatureDeltaC).toFixed(1)),
+    maxTempC: Number((baseScenarioClimate.maxTempC + scenario.temperatureDeltaC).toFixed(1)),
+    minTempC: Number((baseScenarioClimate.minTempC + scenario.temperatureDeltaC).toFixed(1)),
+    heatStressDays: Math.max(0, Math.min(365, Math.round(baseScenarioClimate.heatStressDays + scenario.temperatureDeltaC * 12))),
+    drySpellDays: Math.max(0, Math.min(365, Math.round(baseScenarioClimate.drySpellDays * Math.max(.4, Math.min(1.6, 1 - scenario.rainfallDeltaPct / 120))))),
+  } : null;
+  const scenarioSoil = baseScenarioSoil;
+  const scenarioCrops = scenarioClimate && scenarioSoil ? rankCrops(scenarioClimate, scenarioSoil, { ...selectedRegion, hazards: selectedComputation.adjustedHazards }) : [];
+  const scenarioAdvice = [
+    scenario.rainfallDeltaPct >= 15 ? "Higher rainfall assumption: strengthen field drainage, protect seed and fertilizer stores, and delay sowing if heavy rain is forecast." : null,
+    scenario.rainfallDeltaPct <= -10 ? "Lower rainfall assumption: prioritize moisture conservation and protective irrigation; avoid expanding water-intensive crops without assured water." : null,
+    scenario.temperatureDeltaC >= 1 ? "Warmer assumption: prefer heat-tolerant crop choices from the screen, mulch, and avoid field operations during peak heat." : null,
+    scenario.temperatureDeltaC <= -1 ? "Cooler assumption: re-check crop season and sowing dates; this simple annual model cannot represent frost or crop-stage effects." : null,
+  ].filter(Boolean);
+  const selectionReady = !pointLoading && !pointError && !partialPoint;
   const crop = selectedAnalysis?.cropSuitability.find(c => c.crop === focusedCrop) ?? selectedAnalysis?.cropSuitability[0];
   const matchingRegions = data.regions.filter(region => `${region.name} ${region.taluk}`.toLowerCase().includes(search.toLowerCase()));
   const jumpTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -289,6 +397,7 @@ export default function App() {
         <button className="icon-button" title="Crop recommendations" onClick={() => jumpTo("crop-ranking")}><Sprout size={21} /></button>
         <button className="icon-button" title="Hazards and scenarios" onClick={() => jumpTo("hazard-controls")}><SlidersHorizontal size={21} /></button>
         <button className="icon-button" title="Risk comparison" onClick={() => jumpTo("risk-comparison")}><BarChart3 size={21} /></button>
+        <button className="icon-button" title="Trained regional model" onClick={() => jumpTo("trained-pilot")}><Gauge size={21} /></button>
         <button className="icon-button" title="Sustainable development" onClick={() => jumpTo("sdg-content")}><Globe size={21} /></button>
         <button className="icon-button theme-toggle" title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>{theme === "dark" ? <Sun size={21} /> : <Moon size={21} />}</button>
       </nav>
@@ -308,7 +417,7 @@ export default function App() {
           <div className="section-title-row">
             <div>
               <span className="eyebrow">Agricultural landscape</span>
-              <h2>{pointPlace?.name ?? selectedRegion.taluk}</h2>
+              <h2>{pointLocation ? pointPlace?.name ?? "Selected location" : selectedRegion.taluk}</h2>
             </div>
             <button type="button" className="ghost-button" onClick={exportCsv}>
               <Download size={17} />
@@ -319,14 +428,14 @@ export default function App() {
             <RiskMap
               geojson={data.geojson}
               computations={computations}
-              selectedId={selectedRegion.id}
+              selectedId={pointLocation ? "" : selectedRegion.id}
               onSelect={handlePolygonSelect}
               onPointAnalyze={handlePointAnalyze}
               location={pointLocation ?? selectedRegion.centroid}
             />
           </Suspense>
-          <span className="boundary-note">Sample area boundaries / public climate & soil</span>
-          {cropOpen && crop && selectedAnalysis && !pointLoading ? <CropFocus crop={crop} analysis={selectedAnalysis} computation={selectedComputation} onClose={() => setCropOpen(false)} onExport={exportPdf} /> : null}
+          <span className="boundary-note">Weather layers: NASA satellite rainfall (about 5–6 hours delayed) · recent radar coverage varies · district boundaries are illustrative</span>
+          {cropOpen && crop && selectedAnalysis && selectionReady ? <CropFocus crop={crop} analysis={selectedAnalysis} computation={selectedComputation} onClose={() => setCropOpen(false)} onExport={exportPdf} /> : null}
           <div className="point-status" aria-live="polite">
             {pointLoading ? <><Loader2 size={16} className="spin" /> Analyzing selected area...</> : null}
             {pointError ? `${pointPlace?.name ?? "Selected location"}: ${pointError}` : null}
@@ -342,9 +451,10 @@ export default function App() {
         </section>
 
         <div className={`area-sidebar ${pointLoading ? "is-loading" : ""}`}>
-          <div className="area-search"><Search size={17} /><input aria-label="Search saved areas" placeholder="Search saved areas..." value={search} onChange={event => setSearch(event.target.value)} /></div>
-          {search && <div className="search-results">{matchingRegions.map(region => <button key={region.id} onClick={() => { handlePolygonSelect(region.id); setSearch(""); }}>{region.name}<small>{region.taluk}</small></button>)}{!matchingRegions.length && <p>No saved area found. Select a point on the map.</p>}</div>}
-          {pointLoading && <p className="sidebar-status" role="status">Fetching climate and soil for {pointLocation?.map(n => n.toFixed(3)).join(", ")}. Previous area shown below.</p>}
+          <div className="area-search"><Search size={17} /><input aria-label="Search any place in India" placeholder="Search any place in India..." value={search} onChange={event => setSearch(event.target.value)} onKeyDown={event => { if (event.key === "Enter" && placeResults[0]) { handlePointAnalyze(placeResults[0].lat, placeResults[0].lon); setSearch(""); } }} /></div>
+          {search && <div className="search-results">{matchingRegions.map(region => <button key={region.id} onClick={() => { handlePolygonSelect(region.id); setSearch(""); }}>{region.name}<small>Saved area · {region.taluk}</small></button>)}{placeSearchLoading && <p>Searching Indian places…</p>}{placeResults.map((place, index) => <button key={`${place.lat}-${place.lon}-${index}`} onClick={() => { handlePointAnalyze(place.lat, place.lon); setSearch(""); }}>{place.name}<small>{place.detail || "India"} · Analyze this place</small></button>)}{placeSearchError && <p>{placeSearchError}</p>}{!matchingRegions.length && !placeResults.length && !placeSearchLoading && !placeSearchError && search.length >= 3 && <p>No matching Indian place found. Try a district, town, village, or landmark.</p>}</div>}
+          {partialPoint && pointLocation ? <PointConditions result={partialPoint} name={pointPlace?.name ?? "Selected location"} location={pointLocation} districtRecord={selectedDistrictCropRecord} contextDistanceKm={districtContextDistance} modelMetrics={selectedDistrictCropMetrics} onRetry={() => handlePointAnalyze(...pointLocation)} /> :
+          (pointLoading || pointError) && pointLocation ? <section className="selection-state"><h2>{pointPlace?.name ?? "Selected location"}</h2><p>{pointLocation.map(n => n.toFixed(4)).join(", ")}</p><p className="sidebar-status" role="status">{pointLoading ? "Fetching this location's climate and soil observations..." : pointError}</p><p>No crop recommendation is shown until this location has valid observations.</p>{!pointLoading && <button className="ghost-button" onClick={() => handlePointAnalyze(...pointLocation)}><RotateCcw size={15} /> Retry location</button>}</section> :
         <DetailsPanel
           region={selectedRegion}
           computation={selectedComputation}
@@ -354,6 +464,7 @@ export default function App() {
           onCropSelect={name => { setFocusedCrop(name); setCropOpen(true); jumpTo("map-section"); }}
           scenarioEnabled={scenarioEnabled}
         />
+          }
         </div>
 
         <section className="control-card" id="hazard-controls">
@@ -361,7 +472,7 @@ export default function App() {
             <label className="scenario-toggle"><input type="checkbox" checked={scenarioEnabled} onChange={event => { setScenarioEnabled(event.target.checked); if (!event.target.checked) resetScenario(); }} /> Scenario mode</label>
           </div>
           <p className="settings-explanation">Default assessment uses Flood 34%, Heat stress 33% and Water stress 33% importance. These are model assumptions, not measured hazard levels.</p>
-          <p className="settings-explanation">{scenarioEnabled ? "Custom scenario: changing importance or climate assumptions updates risk estimates only. Climate/soil observations and crop rankings remain unchanged." : "Enable Scenario mode to explore alternative assumptions. The default assessment stays fixed while this mode is off."}</p>
+          <p className="settings-explanation">{scenarioEnabled ? "Scenario is active for the selected area. Risk updates immediately; rainfall and temperature assumptions also recalculate an explicitly rule-based crop screen when climate and soil are available." : "Enable Scenario mode to apply changed assumptions. The baseline remains fixed while this mode is off."}</p>
           <fieldset className="scenario-fields" disabled={!scenarioEnabled}>
           <legend>Hazard importance</legend>
           <div className="control-list">
@@ -404,10 +515,10 @@ export default function App() {
               />
             </label>
             <label>
-              Temperature change: <strong>+{scenario.temperatureDeltaC.toFixed(1)} C</strong>
+              Temperature change: <strong>{scenario.temperatureDeltaC > 0 ? "+" : ""}{scenario.temperatureDeltaC.toFixed(1)} °C</strong>
               <input
                 type="range"
-                min="0"
+                min="-4"
                 max="4"
                 step="0.1"
                 value={scenario.temperatureDeltaC}
@@ -417,6 +528,17 @@ export default function App() {
           </div>
           <button className="ghost-button" onClick={resetScenario} type="button"><RotateCcw size={15} /> Reset assumptions</button>
           </fieldset>
+          <section className="scenario-result" aria-live="polite">
+            <div className="section-title-row"><h3>Live simulation · {pointPlace?.name ?? selectedRegion.taluk}</h3><span>{scenarioEnabled ? "Scenario applied" : "Baseline"}</span></div>
+            <div className="scenario-result-grid">
+              <div><small>Risk index</small><strong>{partialPoint ? "Incomplete inputs" : `${selectedComputation.score}/100 · ${selectedComputation.riskClass}`}</strong><span>{partialPoint ? "No combined risk score until this selected area has sufficient soil inputs." : `Flood ${Math.round(selectedComputation.adjustedHazards.flood)} · Heat ${Math.round(selectedComputation.adjustedHazards.heat)} · Water stress ${Math.round(selectedComputation.adjustedHazards.drought)}`}</span></div>
+              {scenarioClimate && <div><small>Adjusted climate proxy</small><strong>{scenarioClimate.annualRainfallMm} mm · {scenarioClimate.avgTempC} °C</strong><span>Annual rainfall and mean temperature after slider changes</span></div>}
+              <div><small>Crop-screen result</small><strong>{scenarioCrops[0]?.crop ?? "Needs complete climate + soil"}</strong><span>{scenarioCrops.length ? `${scenarioCrops[0].score}/100 rule-based fit · not an ML forecast` : "SoilGrids gaps cannot be filled by the climate-only scenario."}</span></div>
+            </div>
+            {scenarioCrops.length > 0 && <p className="scenario-crops"><strong>Scenario candidates:</strong> {scenarioCrops.slice(0, 5).map(item => `${item.crop} (${item.score})`).join(" · ")}</p>}
+            <p className="scenario-advice"><strong>Suggested response:</strong> {scenarioAdvice.length ? scenarioAdvice.join(" ") : "No large climate shift selected. Follow the area’s baseline monitoring advice and refresh forecasts before field decisions."}</p>
+            <p className="muted">Simulation assumptions: rainfall percentage scales annual/monsoon totals; temperature adds uniformly to seasonal statistics; dry-spell and heat-day changes use a simple heuristic. This is a what-if screen, not a weather forecast. Crop reranking needs complete point climate and soil; district association scores are not altered.</p>
+          </section>
         </section>
 
         <section className="chart-card" id="risk-comparison">
@@ -439,14 +561,15 @@ export default function App() {
           </ResponsiveContainer>
         </section>
 
-        <DecisionTabs support={selectedRegion.decisionSupport} />
+        {selectionReady && <DecisionTabs support={selectedRegion.decisionSupport} />}
+        <Suspense fallback={<div className="pilot-panel">Loading pilot model...</div>}><PilotModelPanel onSelect={handlePolygonSelect} /></Suspense>
         <div id="sdg-content"><SdgPanel /></div>
 
         <section className="method-card">
           <h2>Analysis Coverage</h2>
           <p>
             Saved areas combine public climate and soil indicators with sample risk and exposure inputs.
-            Point selections use NASA POWER annual climate and SoilGrids surface soil estimates. Recommendations
+            Point selections use Open-Meteo historical climate, Open-Meteo current conditions, and SoilGrids surface-soil estimates when available. The map offers NASA GPM IMERG satellite rainfall (typically several hours delayed) and recent RainViewer radar (coverage varies). Neither layer is a cyclone warning; official IMD cyclone/warning feeds require an authenticated integration. Recommendations
             assess crop suitability, not guaranteed yields. Nearby fields may differ from these coarse data grids.
           </p>
           <p>

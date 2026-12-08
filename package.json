@@ -7,6 +7,8 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "prepare:data": "node scripts/generate-area-analysis.mjs",
+    "test:crops": "node --test tests/cropSuitability.test.mjs",
+    "rerank:data": "node scripts/generate-area-analysis.mjs --rerank",
     "preview": "vite preview"
   },
   "dependencies": {

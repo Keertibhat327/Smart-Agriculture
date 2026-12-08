@@ -7,6 +7,9 @@ node_modules/
 __pycache__/
 *.pyc
 .python_packages/
+.ml-packages/
+ml/cache/
+ml/artifacts/
 .env
 .env.*
 !.env.example

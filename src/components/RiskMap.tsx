@@ -40,7 +40,55 @@ export default function RiskMap({ geojson, computations, selectedId, onSelect, o
       attribution: "Tiles &copy; Esri, Maxar, Earthstar Geographics, and the GIS User Community",
       maxZoom: 19,
     }).addTo(map);
-    L.control.layers({ Satellite: imagery, "Street map": street }, undefined, { position: "bottomleft" }).addTo(map);
+    const layersControl = L.control.layers({ Satellite: imagery, "Street map": street }, undefined, { position: "bottomleft" }).addTo(map);
+    const radarAbort = new AbortController();
+    const addSatelliteRain = async () => {
+      try {
+        const url = "https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.1.1";
+        const response = await fetch(url, { signal: AbortSignal.any([radarAbort.signal, AbortSignal.timeout(10000)]) });
+        if (!response.ok) return;
+        const xml = new DOMParser().parseFromString(await response.text(), "text/xml");
+        const layer = [...xml.getElementsByTagName("Layer")].find(item => item.getElementsByTagName("Name")[0]?.textContent === "IMERG_Precipitation_Rate_30min");
+        if (!layer || radarAbort.signal.aborted) return;
+        const timeExtent = [...layer.getElementsByTagName("Extent")].find(item => item.getAttribute("name")?.toLowerCase() === "time");
+        const defaultTime = timeExtent?.getAttribute("default");
+        const rangeEnd = timeExtent?.textContent?.trim().split("/")[1];
+        let timestamp = defaultTime || rangeEnd;
+        if (timestamp && timestamp.includes("/")) {
+          const parts = timestamp.split("/");
+          timestamp = parts[parts.length - 1];
+        }
+        if (!timestamp || timestamp.startsWith("P")) {
+          const available = new Date(Date.now() - 6 * 60 * 60 * 1000);
+          available.setUTCMinutes(Math.floor(available.getUTCMinutes() / 30) * 30, 0, 0);
+          timestamp = available.toISOString();
+        }
+        const satellite = L.tileLayer.wms("https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi", {
+          layers: "IMERG_Precipitation_Rate_30min", format: "image/png", transparent: true,
+          version: "1.1.1", time: timestamp, opacity: 0.7, attribution: '<a href="https://gpm.nasa.gov/data/imerg" target="_blank" rel="noreferrer">NASA GPM IMERG satellite rainfall</a>',
+        } as L.WMSOptions & { time: string });
+        layersControl.addOverlay(satellite, `Satellite rainfall · NASA IMERG · ${new Date(timestamp).toLocaleString()}`);
+      } catch { /* GIBS service or coverage can be unavailable; keep the map usable. */ }
+    };
+    const addRainRadar = async () => {
+      try {
+        const response = await fetch("https://api.rainviewer.com/public/weather-maps.json", { signal: AbortSignal.any([radarAbort.signal, AbortSignal.timeout(8000)]) });
+        if (!response.ok) return;
+        const metadata = await response.json();
+        const frame = metadata.radar?.past?.at(-1);
+        if (!frame?.path || radarAbort.signal.aborted) return;
+        const radar = L.tileLayer(`${metadata.host}${frame.path}/256/{z}/{x}/{y}/2/1_1.png`, {
+          opacity: 0.68,
+          maxNativeZoom: 7,
+          maxZoom: 19,
+          attribution: '<a href="https://www.rainviewer.com/" target="_blank" rel="noreferrer">Weather radar © RainViewer</a>',
+        });
+        layersControl.addOverlay(radar, "Recent rain radar · RainViewer");
+        radar.addTo(map);
+      } catch { /* Radar coverage/network failure must not block core mapping. */ }
+    };
+    void addSatelliteRain();
+    void addRainRadar();
     map.zoomControl.setPosition("bottomright");
     L.control.scale({ position: "bottomleft" }).addTo(map);
     const resizeObserver = new ResizeObserver(() => map.invalidateSize());
@@ -52,6 +100,7 @@ export default function RiskMap({ geojson, computations, selectedId, onSelect, o
 
     return () => {
       resizeObserver.disconnect();
+      radarAbort.abort();
       map.remove();
       mapRef.current = null;
       markerRef.current = null;
@@ -63,7 +112,7 @@ export default function RiskMap({ geojson, computations, selectedId, onSelect, o
     if (!map) return;
     markerRef.current?.remove();
     markerRef.current = L.circleMarker(location, { radius: 8, color: "#ffffff", weight: 3, fillColor: "#a8d58a", fillOpacity: 1, interactive: false }).addTo(map);
-    if (!map.getBounds().contains(location)) map.panTo(location);
+    map.setView(location, Math.max(map.getZoom(), 7), { animate: false });
   }, [location]);
 
   useEffect(() => {
