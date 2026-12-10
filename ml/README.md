@@ -43,7 +43,7 @@ For the geography regression, click a cold high-altitude location. Insufficient 
 
 ## Crop Screen
 
-The shared 25-crop catalogue is a simplified educational screen, informed by [FAO ECOCROP](https://www.fao.org/geospatial/data-and-tools/data-portals/ecocrop/en). Ragi constraints are informed by [the finger-millet data sheet](https://ecocrop.apps.fao.org/ecocrop/srv/en/dataSheet?id=5657); cool-season distinctions by [potato](https://ecocrop.apps.fao.org/ecocrop/srv/en/dataSheet?id=1971) and [wheat](https://ecocrop.apps.fao.org/ecocrop/srv/en/cropView?id=2114). Catalogue ranges are simplified assumptions, not faithfully reproduced species models. Annual climate is insufficient for precise planting advice; crop variety, growing-season weather, irrigation, terrain and land cover require further data.
+The live screen uses all 40 requirement rows from the supplied workbook's `Crops_Requirements` sheet, exported to `public/data/crop-requirements.json` by `scripts/export-crop-requirements.py`. The matcher compares seasonal temperature/rainfall and available humidity, pH, texture, elevation, frost and basic winter chill-hour estimates. It reports factor coverage and missing inputs. This is a separate transparent requirements matcher, not ML or a yield predictor. The requirements have undocumented provenance/year and are not independently validated species-response curves.
 
 The 3,500 m cutoff is a conservative application coverage guard, not a scientific claim that cultivation is impossible above that elevation. Some mountain crops and varieties grow above it; this prototype lacks sufficient evidence to recommend them. Crop names describe types/species, not named cultivars.
 
@@ -51,8 +51,28 @@ Next research step: obtain recent verified district/taluk crop-yield and sowing/
 
 ## India District Crop Association Model
 
-`train_district_crop_model.py` trains a multi-label Random Forest using the supplied workbook stored under `ml/data`. It treats the workbook's `major_crops_grown` list as its target and evaluates by holding entire states out. Current evaluation is 592 training districts and 186 held-out districts: micro-F1 0.567, macro-F1 0.297, top-3 label recall 0.421. Source/years for the workbook's climate, soil and crop-list fields are not documented, and scores measure workbook-label agreement only.
+`train_district_crop_model.py` trains an actual binary Random Forest classifier over district–crop pairs. Features include district climate/soil and each crop's numeric requirements: min/optimal/max temperature and rainfall, humidity and pH ranges, elevation, chilling hours, duration and tolerance attributes. It also derives the distance from district conditions to crop optima/ranges. The target remains whether a crop is listed under that district's `major_crops_grown`; workbook source/year are undocumented, and absence is treated as a negative label. This learns recorded associations, not crop success or suitability.
 
-The app reverse-geocodes a clicked point, looks up an exact district/state match, and loads precomputed model results from `public/data/india-district-crop-model.json`. This model estimates district crop-list association only. It cannot estimate expected yield or determine the best crop for a field. Verified Tea/Coffee notes for The Nilgiris are separately sourced in `data/verified-crop-evidence.json` and are not inferred by the model. No actual SHAP explanation is generated for this classifier; existing dashboard SHAP-style bars remain labeled illustrative.
+The state-held-out evaluation has 20,720 training and 6,510 held-out district–crop examples, covering 592 train and 186 test districts. Pair F1 is 0.502, precision 0.399, recall 0.679 and top-three district crop-list recall 0.416. These metrics measure agreement with workbook labels, not agronomic validity.
 
-Reproduce with `python ml/train_district_crop_model.py`. The training script requires the Python packages in `ml/requirements.txt`.
+The app reverse-geocodes a clicked point, looks up an exact or nearby district/state match, and loads precomputed results from `public/data/india-district-crop-model.json`. Its association panel is separate from the climate/soil requirements matcher, so crop requirement scores should be read as screening results while RF scores are learned crop-list associations. Verified Tea/Coffee notes for The Nilgiris are separately sourced and not inferred by this model. It does not currently generate SHAP explanations; dashboard SHAP-style bars remain illustrative.
+
+Reproduce with `python scripts/export-crop-requirements.py` followed by `python ml/train_district_crop_model.py`. Install pandas and scikit-learn from `ml/requirements.txt` first. Deployment uses the generated static JSON only.
+
+## India-wide yield model experiment
+
+The current data inventory, data hashes, detailed evaluation and reproducible command are kept in [`REAL_DATA_TRAINING_STATUS.md`](REAL_DATA_TRAINING_STATUS.md). The production CSV has 345,407 records (1997–98 to 2020–21); the 2010–2020 NASA POWER weather extract has 104,412 district-month rows; the SoilGrids file has 790 district rows. Raw source files stay local under `ml/data/` and are ignored by Git.
+
+The script joins yield outcomes to district-season weather using the master LGD crosswalk, records unmatched districts, and preserves missing soil values. The current master match rate is 90.68%; unmatched historic district names are not guessed into successor districts. Weather is aggregated over Kharif (June–October), Rabi (November–March across years), and Whole Year (January–December).
+
+The experimental target is log yield relative to the training median for the same crop, season and production unit. Features include crop, season, production unit, seasonal weather and district-season weather anomalies computed using earlier years only. Soil is excluded because pH coverage is about 33%. Whole years are held out; the evaluation selects among Random Forest, Extra Trees and HistGradientBoosting only when pooled rolling validation improves RMSE by at least 5% and every validation fold beats the baseline.
+
+Because 2020 has only 192 joined records from 12 districts, the primary holdout is 2019: 15,443 records from 640 districts, 54 crops and three seasons. The current selected Extra Trees model scores log-ratio R² **0.1616**, RMSE **0.6112**, and MAE **0.4508**; the median baseline scores R² **-0.0041**, RMSE **0.6689**, and MAE **0.4929**. Rolling validation across 2016–2018 gives 9.07% lower RMSE than baseline. This is a research prototype with one test year, not a validated yield forecast or crop-suitability/recommendation model. It is not integrated into the website.
+
+To reproduce without rebuilding an unchanged join:
+
+```powershell
+python -u ml/train_india_yield.py --reuse-joined-audit --cv-max-train-rows 15000 --max-fit-rows 40000 --trees 80 --min-test-rows 1000 --min-test-districts 100
+```
+
+The saved join is reused only if its source hashes still match. Before website use, validate outcome provenance and units, resolve legacy district matches from an authoritative crosswalk, obtain a broader later-year test set, evaluate unseen-district performance, and inspect errors by crop and season. SoilGrids are mapped estimates, not field tests; weather is gridded API data, not station readings. Yield association does not establish climate causality, field suitability, or crop recommendations.

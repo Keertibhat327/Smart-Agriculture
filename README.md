@@ -23,6 +23,14 @@ Then open `http://127.0.0.1:5173/`.
 
 This version does not require a local Python backend. It reads static files from `public/data` and requests public weather and soil APIs in the browser for clicked-point analysis.
 
+## Crop Library and Agriculture Assistant
+
+Use the book icon in the left rail to open the searchable crop learning library. It lists the 40 crop requirement profiles from `public/data/crop-requirements.json`. Those requirements come from the supplied workbook; source and reference year are undocumented, so the library labels them as learning context rather than verified growing instructions.
+
+Use the chat icon to ask the location-aware agriculture assistant about the selected area. It receives the area’s available climate, soil, risk, source, and crop-screen summary, and is instructed to distinguish missing and estimated information. It is advisory and not certified agronomic guidance. Messages and selected-area context are sent to Google Gemini through the server-side route; the browser never receives the API key.
+
+To enable chat locally, copy `.env.example` to `.env.local`, set `GEMINI_API_KEY` and `GEMINI_MODEL=gemini-3.8-flash`, then restart `START-SMART-AGRI.bat`. The Vite development server handles `/api/agri-chat` locally. For Vercel, add the same variables in Project Settings → Environment Variables and redeploy; Vercel deploys the route in `api/agri-chat.js` as a function. The crop library works without an AI key. Static hosts without serverless-function support can show the library, but the AI chat needs a compatible function endpoint.
+
 ## Map Dashboard
 
 The dashboard opens in deep-brown dark mode. The sun/moon control switches to light mode and remembers the choice on this browser. Satellite imagery is the default; the map layer control also offers OpenStreetMap.
@@ -45,22 +53,25 @@ Live service and point-selection check: `node scripts/check-point-network.cjs` a
 
 An offline Random Forest yield-index experiment for Bengaluru Rural is included, with Hoskote as the regional climate proxy. The dashboard's **Trained regional pilot** section displays the actual temporal hold-out evaluation and observed-versus-predicted chart. Current results show weak generalization, not a production-ready recommendation model. See [training methodology and demo steps](ml/README.md).
 
-The map crop screen now uses a shared 25-crop catalogue, excludes unsupported cold/high-altitude conditions, and permits no recommendation rather than always returning a top crop. Failed point requests hide the previous location's recommendations. `npm run test:crops` checks these guards; `npm run rerank:data` updates saved crop lists without new API calls.
+The map crop screen now compares point/area observations with all 40 rows in the supplied `Crops_Requirements` workbook sheet. It uses the numeric temperature, rainfall, humidity, pH, elevation and chill-hour ranges plus soil texture, frost, drought and waterlogging tolerances when those inputs exist. Missing inputs are called out and factor coverage is displayed. The screen is a transparent requirements matcher, not ML and not a yield forecast. The separate district Random Forest provides crop-list associations only. Failed point requests hide the previous location's recommendations. `npm run export:crop-requirements` rebuilds the static crop-rules JSON from the workbook.
 
 ## India District Crop Association Model
 
-`ml/train_district_crop_model.py` trains a multi-label Random Forest on the supplied `ml/data/india_districts_crops_suitability.xlsx` and writes static predictions to `public/data/india-district-crop-model.json`. The input workbook has 778 district rows and a `major_crops_grown` label list. It does **not** include yield observations, observation years or source citations, so this model estimates association with the workbook's crop lists. It is not a crop-suitability, yield, profitability or harvest-success model. The workbook's `top_matched_crops_auto` output is not used as a target.
+`ml/train_district_crop_model.py` trains a Random Forest on district–crop pairs from the supplied `ml/data/india_districts_crops_suitability.xlsx` and writes static predictions to `public/data/india-district-crop-model.json`. Each pair uses district climate/soil inputs **and** the crop's numeric requirement ranges (temperature, rainfall, humidity, soil pH, elevation, chill hours, duration and tolerance categories), plus calculated climate-to-requirement gaps. It uses 778 districts and 40 crop requirement rows. The target is still only whether the workbook lists that crop as a district's major crop; it does **not** include yield or suitability labels. The workbook's `top_matched_crops_auto` output is not used as a target.
 
-Training/evaluation uses 592 train and 186 held-out districts, with entire states held out from training. Current label metrics are micro-F1 0.567, macro-F1 0.297, and top-3 label recall 0.421. These are matches against the workbook labels, whose provenance is not documented; they are not validated agronomic accuracy. The UI displays this limitation and the crop-model scores separately from the rule-based suitability screen.
+Training/evaluation holds out entire states. Current run uses 20,720 training and 6,510 held-out district–crop pairs, representing 592 training and 186 test districts. Pair F1 is 0.502, precision 0.399, recall 0.679; top-three district crop-list recall is 0.416. These measure agreement with the workbook labels, whose provenance is not documented; they are not agronomic accuracy. The UI displays this association model separately from the requirements-based crop screen.
 
 When a user clicks an arbitrary map point, Photon/OpenStreetMap reverse geocoding identifies its district/state. The app lazily loads the precomputed district model JSON and returns the matching district's learned crop associations; no Python backend runs in production. If the district cannot be matched, the district model is not applied. A small verified evidence file supplements the workbook for The Nilgiris: the district horticulture department documents tea at higher elevations and coffee at mid-elevations, and the Coffee Board publishes Nilgiris coffee production. Those source links appear in the UI.
 
 To retrain locally:
 
 ```powershell
-python -m pip install --target .ml-packages -r ml/requirements.txt
+python scripts/export-crop-requirements.py
+python -m pip install -r ml/requirements.txt
 python ml/train_district_crop_model.py
 ```
+
+The exporter uses Python's standard library to extract both workbook sheets to JSON. Model training uses pandas and scikit-learn locally; deployment serves only the precomputed JSON and requires no Python server.
 
 The file must be replaced with a properly sourced version to improve the model. For a defensible yield model, add district/taluk × crop × season × year production and area outcomes, then join weather and soil for the same crop period. Genuine local SHAP values and calibration remain future model work; the current dashboard's existing risk-factor bars are still illustrative, not SHAP.
 
@@ -83,7 +94,7 @@ Current live/real inputs:
 - [Open-Meteo Historical Weather API](https://open-meteo.com/en/docs/historical-weather-api) for daily temperature, precipitation, humidity and wind. This is gridded reanalysis, not a nearby station's direct measurements; the app uses the last complete calendar year.
 - [Open-Meteo Forecast API](https://open-meteo.com/en/docs) for current modelled weather at a selected point.
 - [ISRIC SoilGrids](https://docs.isric.org/globaldata/soilgrids/) for gridded pH, organic carbon, nitrogen, CEC and texture fractions. SoilGrids currently reports its point REST API paused; the app does not invent replacement soil values, and crop screening is withheld if required soil inputs are missing. SoilGrids raster downloads/WCS remain the planned resilient route.
-- Rule-based crop suitability scoring inspired by FAO ECOCROP-style crop climate/soil constraints.
+- Workbook-based crop-requirement matching, separate from the trained ML outputs and inspired by FAO ECOCROP-style screening.
 
 The script keeps the deployed app static: collect data offline, commit the generated JSON, then deploy. Live current-weather requests still need internet access in the browser.
 

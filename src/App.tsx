@@ -1,11 +1,13 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
+  BookOpen,
   Download,
   Gauge,
   Leaf,
   Loader2,
   MapPinned,
+  MessageCircle,
   SlidersHorizontal,
   Moon, Sun, Sprout, LayoutDashboard, BarChart3, Globe, Search, RotateCcw,
 } from "lucide-react";
@@ -32,6 +34,9 @@ import DecisionTabs from "./components/DecisionTabs";
 import SdgPanel from "./components/SdgPanel";
 import CropFocus from "./components/CropFocus";
 import PointConditions from "./components/PointConditions";
+import CropLearningLibrary from "./components/CropLearningLibrary";
+import AgricultureAssistant from "./components/AgricultureAssistant";
+import type { AgricultureChatContext } from "./components/AgricultureAssistant";
 import { resolvePlaceName, type PlaceName } from "./placeNames";
 import { applyDistrictCropModel, attachDistrictCropContext, findDistrictCropRecord, findNearestDistrictCropRecord, type DistrictCropModel, type DistrictCropModelMetrics, type DistrictCropRecord } from "./districtCropModel";
 
@@ -59,6 +64,7 @@ const hazardLabels: Record<HazardKey, string> = {
 export default function App() {
   const [theme, setTheme] = useState(() => localStorage.getItem("agri-theme") === "light" ? "light" : "dark");
   const [search, setSearch] = useState("");
+  const [activeFeature, setActiveFeature] = useState<"crop-library" | "assistant" | null>(null);
   const [placeResults, setPlaceResults] = useState<Array<{ name: string; detail: string; lat: number; lon: number }>>([]);
   const [placeSearchLoading, setPlaceSearchLoading] = useState(false);
   const [placeSearchError, setPlaceSearchError] = useState("");
@@ -97,19 +103,48 @@ export default function App() {
     const timer = window.setTimeout(async () => {
       setPlaceSearchLoading(true);
       try {
-        const params = new URLSearchParams({ q: query, countrycode: "in", limit: "6", lang: "en" });
-        const response = await fetch(`https://photon.komoot.io/api/?${params}`, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]) });
-        if (!response.ok) throw new Error("Place search is temporarily unavailable.");
-        const json = await response.json();
-        setPlaceResults((json.features ?? []).flatMap((feature: any) => {
-          const [lon, lat] = feature.geometry?.coordinates ?? [];
-          if (!Number.isFinite(lat) || !Number.isFinite(lon)) return [];
-          const p = feature.properties ?? {};
-          const name = p.name ?? p.district ?? p.city ?? p.county;
-          return name ? [{ name, detail: [p.district, p.state, p.country].filter(Boolean).filter((v: string, i: number, a: string[]) => a.indexOf(v) === i).join(", "), lat, lon }] : [];
-        }));
+        let results: Array<{ name: string; detail: string; lat: number; lon: number }> = [];
+        try {
+          const params = new URLSearchParams({ q: query, countrycode: "in", limit: "6", lang: "en" });
+          const response = await fetch(`https://photon.komoot.io/api/?${params}`, {
+            signal: AbortSignal.any([controller.signal, AbortSignal.timeout(4500)]),
+          });
+          if (!response.ok) throw new Error("Photon place search failed.");
+          const json = await response.json();
+          results = (json.features ?? []).flatMap((feature: any) => {
+            const [lon, lat] = feature.geometry?.coordinates ?? [];
+            if (!Number.isFinite(lat) || !Number.isFinite(lon)) return [];
+            const p = feature.properties ?? {};
+            const name = p.name ?? p.district ?? p.city ?? p.county;
+            return name ? [{ name, detail: [p.district, p.state, p.country].filter(Boolean).filter((v: string, i: number, a: string[]) => a.indexOf(v) === i).join(", "), lat, lon }] : [];
+          });
+          if (!results.length) throw new Error("No Photon matches.");
+        } catch (error) {
+          if (controller.signal.aborted) return;
+          // Photon can be slow or temporarily unavailable; retry this search through
+          // Open-Meteo's independent GeoNames-backed geocoder instead of showing a raw timeout.
+          const params = new URLSearchParams({ name: query, countryCode: "IN", count: "6", language: "en" });
+          const response = await fetch(`https://geocoding-api.open-meteo.com/v1/search?${params}`, {
+            signal: AbortSignal.any([controller.signal, AbortSignal.timeout(6000)]),
+          });
+          if (!response.ok) throw error;
+          const json = await response.json();
+          results = (json.results ?? []).flatMap((place: any) => {
+            if (!Number.isFinite(place.latitude) || !Number.isFinite(place.longitude)) return [];
+            return [{
+              name: place.name,
+              detail: [place.admin2, place.admin1, place.country].filter(Boolean).join(", "),
+              lat: place.latitude,
+              lon: place.longitude,
+            }];
+          });
+        }
+        if (!controller.signal.aborted) setPlaceResults(results);
+        if (!results.length && !controller.signal.aborted) {
+          setPlaceSearchError("No matching Indian place found. Try a district, town, or a different spelling.");
+        }
       } catch (error) {
-        if (!controller.signal.aborted) setPlaceSearchError(error instanceof Error ? error.message : "Place search failed.");
+        if (!controller.signal.aborted) setPlaceSearchError("Place search is temporarily unavailable. Please try again in a moment.");
       } finally { if (!controller.signal.aborted) setPlaceSearchLoading(false); }
     }, 350);
     return () => { window.clearTimeout(timer); controller.abort(); };
@@ -373,6 +408,13 @@ export default function App() {
     minTempC: Number((baseScenarioClimate.minTempC + scenario.temperatureDeltaC).toFixed(1)),
     heatStressDays: Math.max(0, Math.min(365, Math.round(baseScenarioClimate.heatStressDays + scenario.temperatureDeltaC * 12))),
     drySpellDays: Math.max(0, Math.min(365, Math.round(baseScenarioClimate.drySpellDays * Math.max(.4, Math.min(1.6, 1 - scenario.rainfallDeltaPct / 120))))),
+    seasonal: baseScenarioClimate.seasonal ? Object.fromEntries(Object.entries(baseScenarioClimate.seasonal).map(([key, profile]) => [key, {
+      ...profile,
+      rainfallMm: Math.max(0, Number((profile.rainfallMm * (1 + scenario.rainfallDeltaPct / 100)).toFixed(1))),
+      avgTempC: Number((profile.avgTempC + scenario.temperatureDeltaC).toFixed(1)),
+      minTempC: Number((profile.minTempC + scenario.temperatureDeltaC).toFixed(1)),
+      maxTempC: Number((profile.maxTempC + scenario.temperatureDeltaC).toFixed(1)),
+    }])) : undefined,
   } : null;
   const scenarioSoil = baseScenarioSoil;
   const scenarioCrops = scenarioClimate && scenarioSoil ? rankCrops(scenarioClimate, scenarioSoil, { ...selectedRegion, hazards: selectedComputation.adjustedHazards }) : [];
@@ -384,6 +426,31 @@ export default function App() {
   ].filter(Boolean);
   const selectionReady = !pointLoading && !pointError && !partialPoint;
   const crop = selectedAnalysis?.cropSuitability.find(c => c.crop === focusedCrop) ?? selectedAnalysis?.cropSuitability[0];
+  const assistantContext: AgricultureChatContext = {
+    area: pointLocation ? pointPlace?.name ?? "Selected map point" : selectedRegion.name,
+    talukOrRegion: pointLocation ? pointPlace?.region ?? "Location name pending" : selectedRegion.taluk,
+    coordinates: pointLocation ?? selectedRegion.centroid,
+    dataMode: selectedAnalysis?.dataMode ?? (partialPoint ? "partial-real" : undefined),
+    sources: selectedAnalysis?.sources,
+    climate: selectedAnalysis?.climate ?? partialPoint?.climate ?? null,
+    soil: selectedAnalysis?.soil ?? partialPoint?.soil ?? null,
+    risk: {
+      score: partialPoint ? null : selectedComputation.score,
+      riskClass: partialPoint ? null : selectedComputation.riskClass,
+      hazards: selectedComputation.adjustedHazards,
+      exposure: selectedRegion.exposure,
+      vulnerability: selectedRegion.vulnerability,
+      scenarioEnabled,
+      scenario,
+      note: partialPoint ? "Incomplete observations; combined area risk score is withheld." : selectedRegion.notes,
+    },
+    cropScreen: (scenarioCrops.length ? scenarioCrops : selectedAnalysis?.cropSuitability ?? []).slice(0, 6).map(item => ({
+      crop: item.crop, score: item.score, fit: item.fit, season: item.season,
+      waterNeed: item.waterNeed, reasons: item.reasons, warnings: item.warnings,
+      method: item.matchType ?? selectedAnalysis?.cropRecommendationMode ?? "rule-based-screen",
+    })),
+    districtCropEvidence: selectedAnalysis?.districtCropEvidence ?? null,
+  };
   const matchingRegions = data.regions.filter(region => `${region.name} ${region.taluk}`.toLowerCase().includes(search.toLowerCase()));
   const jumpTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
   const totalWeight = (Object.keys(weights) as HazardKey[]).reduce((sum, key) => sum + (toggles[key] ? weights[key] : 0), 0);
@@ -395,6 +462,8 @@ export default function App() {
         <span className="rail-brand" title="Smart AgriClimate"><Leaf size={26} /></span>
         <button className="icon-button active" title="Area dashboard" onClick={() => jumpTo("map-section")}><LayoutDashboard size={21} /></button>
         <button className="icon-button" title="Crop recommendations" onClick={() => jumpTo("crop-ranking")}><Sprout size={21} /></button>
+        <button className={`icon-button ${activeFeature === "crop-library" ? "active" : ""}`} title="Crop learning library" aria-label="Open crop learning library" onClick={() => setActiveFeature("crop-library")}><BookOpen size={21} /></button>
+        <button className={`icon-button ${activeFeature === "assistant" ? "active" : ""}`} title="Agriculture assistant" aria-label="Open agriculture assistant" onClick={() => setActiveFeature("assistant")}><MessageCircle size={21} /></button>
         <button className="icon-button" title="Hazards and scenarios" onClick={() => jumpTo("hazard-controls")}><SlidersHorizontal size={21} /></button>
         <button className="icon-button" title="Risk comparison" onClick={() => jumpTo("risk-comparison")}><BarChart3 size={21} /></button>
         <button className="icon-button" title="Trained regional model" onClick={() => jumpTo("trained-pilot")}><Gauge size={21} /></button>
@@ -578,6 +647,8 @@ export default function App() {
           </p>
         </section>
       </main>
+      {activeFeature === "crop-library" && <CropLearningLibrary onClose={() => setActiveFeature(null)} />}
+      {activeFeature === "assistant" && <AgricultureAssistant context={assistantContext} onClose={() => setActiveFeature(null)} />}
     </div>
   );
 }

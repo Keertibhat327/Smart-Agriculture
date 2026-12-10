@@ -33,7 +33,7 @@ export interface DistrictCropModel {
   trainingRows: number;
   testRows: number;
   heldOutStates: string[];
-  metrics: { microF1: number; macroF1: number; precision: number; recall: number; hammingLoss: number; top3LabelRecall: number };
+  metrics: { pairMicroF1: number; precision: number; recall: number; hammingLoss: number; top3DistrictLabelRecall: number };
   limitations: string[];
   districts: DistrictCropRecord[];
 }
@@ -72,13 +72,8 @@ function distanceKm(lat1: number, lon1: number, lat2: number, lon2: number) {
 }
 
 export function applyDistrictCropModel(analysis: AreaAnalysis, record: DistrictCropRecord, model: DistrictCropModel) {
-  analysis.cropSuitability = recommendationsFromDistrictRecord(record);
-  analysis.cropRecommendationMode = "district-association-model";
+  // Preserve the independent crop-requirement screen; model associations remain a separate evidence panel.
   attachDistrictCropContext(analysis, record, model, "exact-district");
-  analysis.sources.push("Offline Random Forest multi-label model trained on the supplied district/crop workbook; per-district output precomputed for static hosting.");
-  if (record.verifiedCrops.length) analysis.sources.push("Verified crop evidence: official district and commodity-board sources linked below.");
-  analysis.recommendationSummary = `District crop patterns for ${record.district} are shown as exploratory model associations; review verified regional crop notes and confirm field conditions.`;
-  analysis.surroundings.notes.push("District-level crop patterns are not a farm-plot recommendation; elevation, aspect, soil test, water access and crop variety can change the result.");
 }
 
 /** Attach nearest district associations without replacing the selected point's climate/soil screen. */
@@ -91,7 +86,7 @@ export function attachDistrictCropContext(analysis: AreaAnalysis, record: Distri
     predictions: record.predictions,
     matchType,
     ...(distanceKm == null ? {} : { distanceKm }),
-    modelEvaluation: { trainingRows: model.trainingRows, testRows: model.testRows, microF1: model.metrics.microF1, macroF1: model.metrics.macroF1, top3LabelRecall: model.metrics.top3LabelRecall },
+    modelEvaluation: { trainingRows: model.trainingRows, testRows: model.testRows, pairMicroF1: model.metrics.pairMicroF1, top3DistrictLabelRecall: model.metrics.top3DistrictLabelRecall },
     note: "The model estimates which crops are associated with districts in the supplied dataset. This is not field-level suitability, yield, or profit prediction.",
   };
   analysis.sources.push(`Regional crop association context from ${record.district}, ${record.state}${distanceKm == null ? "" : ` (${distanceKm} km away)`}; not a field suitability result.`);

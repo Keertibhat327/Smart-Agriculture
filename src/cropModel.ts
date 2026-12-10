@@ -58,7 +58,7 @@ export async function analyzePoint(lat: number, lon: number, label = "Clicked ma
     sources: [
       `Open-Meteo Historical Weather API reanalysis (${START_DATE} to ${END_DATE})`,
       "ISRIC SoilGrids v2.0 point query",
-      "Client-side crop suitability rules adapted from FAO ECOCROP-style constraints",
+      "Client-side crop requirement matcher using all 40 rows in the supplied workbook; source-year not documented",
     ],
     climate,
     soil,
@@ -110,6 +110,9 @@ async function fetchClimate(lat: number, lon: number, signal?: AbortSignal): Pro
   const tempMin = values("temperature_2m_min");
   const humidity = values("relative_humidity_2m_mean");
   const wind = values("wind_speed_10m_mean");
+  const seasonal = buildSeasonalProfiles(data);
+  const frostDays = tempMin.filter(value => value < 0).length;
+  const winterChillHours = await fetchWinterChillHours(lat, lon, signal);
   const monsoonRain = (data.time as string[]).reduce((total, date, index) => {
     const month = Number(date.slice(5, 7));
     const value = Number((data.precipitation_sum as Array<number | null>)[index]);
@@ -120,6 +123,7 @@ async function fetchClimate(lat: number, lon: number, signal?: AbortSignal): Pro
   }
 
   return {
+    elevationM: validNumber(Number(json.elevation)) ? round(Number(json.elevation), 0) : undefined,
     annualRainfallMm: round(sum(rainfall), 1),
     monsoonRainfallMm: round(monsoonRain, 1),
     avgTempC: round(mean(temp), 1),
@@ -129,7 +133,68 @@ async function fetchClimate(lat: number, lon: number, signal?: AbortSignal): Pro
     drySpellDays: rainfall.filter((value) => value < 1).length,
     avgHumidityPct: round(mean(humidity), 1),
     avgWindMs: round(mean(wind), 1),
+    frostDays,
+    winterChillHours,
+    seasonal,
   };
+}
+
+async function fetchWinterChillHours(lat: number, lon: number, signal?: AbortSignal) {
+  const chillStart = `${CLIMATE_YEAR - 1}-11-01`;
+  const chillEnd = `${CLIMATE_YEAR}-02-28`;
+  const params = new URLSearchParams({
+    latitude: String(lat), longitude: String(lon), start_date: chillStart, end_date: chillEnd,
+    hourly: "temperature_2m", timezone: "auto",
+  });
+  try {
+    const response = await fetch(`https://archive-api.open-meteo.com/v1/archive?${params}`, { signal: AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(16000)]) });
+    if (!response.ok) return undefined;
+    const hourly = (await response.json()).hourly;
+    const temperatures = hourly?.temperature_2m as Array<number | null> | undefined;
+    if (!temperatures?.length) return undefined;
+    // Basic Chilling Hours model: count hourly air temperatures from 0–7.2 °C.
+    return temperatures.reduce<number>((count, raw) => {
+      const value = Number(raw);
+      return count + (raw != null && validNumber(value) && value >= 0 && value <= 7.2 ? 1 : 0);
+    }, 0);
+  } catch {
+    return undefined;
+  }
+}
+
+function buildSeasonalProfiles(daily: Record<string, unknown>) {
+  const buckets: Record<string, { rain: number[]; temp: number[]; min: number[]; max: number[]; humidity: number[] }> = {
+    kharif: { rain: [], temp: [], min: [], max: [], humidity: [] },
+    rabi: { rain: [], temp: [], min: [], max: [], humidity: [] },
+    summer: { rain: [], temp: [], min: [], max: [], humidity: [] },
+  };
+  const times = daily.time as string[];
+  times.forEach((date, index) => {
+    const month = Number(date.slice(5, 7));
+    const key = month >= 6 && month <= 9 ? "kharif" : month === 10 || month >= 11 || month <= 2 ? "rabi" : "summer";
+    const bucket = buckets[key];
+    const add = (target: number[], field: string) => {
+      const raw = (daily[field] as Array<number | null> | undefined)?.[index];
+      if (raw == null) return;
+      const item = Number(raw);
+      if (validNumber(item)) target.push(item);
+    };
+    add(bucket.rain, "precipitation_sum");
+    add(bucket.temp, "temperature_2m_mean");
+    add(bucket.min, "temperature_2m_min");
+    add(bucket.max, "temperature_2m_max");
+    add(bucket.humidity, "relative_humidity_2m_mean");
+  });
+  return Object.fromEntries(Object.entries(buckets).map(([key, bucket]) => [key, {
+    rainfallMm: round(sum(bucket.rain), 1),
+    avgTempC: round(mean(bucket.temp), 1),
+    minTempC: bucket.min.length ? round(min(bucket.min), 1) : 0,
+    maxTempC: bucket.max.length ? round(max(bucket.max), 1) : 0,
+    avgHumidityPct: round(mean(bucket.humidity), 1),
+    heatStressDays: bucket.max.filter(value => value >= 35).length,
+    drySpellDays: bucket.rain.filter(value => value < 1).length,
+    frostDays: bucket.min.filter(value => value < 0).length,
+  }]));
 }
 
 async function fetchSoil(lat: number, lon: number, signal?: AbortSignal): Promise<SoilProfile> {

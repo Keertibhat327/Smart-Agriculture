@@ -1,0 +1,2116 @@
+{
+  "source": "ml/data/india_districts_crops_suitability.xlsx · Crops_Requirements",
+  "status": "User-supplied crop requirement table; agronomic source/year not documented.",
+  "cropCount": 40,
+  "crops": [
+    {
+      "cropId": "CRP-01",
+      "crop": "Rice (Paddy)",
+      "category": "Cereal",
+      "season": "Kharif",
+      "durationDays": {
+        "min": 110,
+        "max": 150
+      },
+      "temperatureC": {
+        "minimum": 16.0,
+        "optimum": {
+          "min": 22.0,
+          "max": 32.0
+        },
+        "maximum": 38.0
+      },
+      "rainfallMm": {
+        "minimum": 1000.0,
+        "optimum": {
+          "min": 1200.0,
+          "max": 2000.0
+        },
+        "maximum": 3000.0
+      },
+      "humidityPct": {
+        "min": 70.0,
+        "max": 90.0
+      },
+      "soilPh": {
+        "min": 5.5,
+        "max": 7.5
+      },
+      "preferredSoilTexture": "Clayey / Alluvial / Silt Loam",
+      "elevationM": {
+        "min": 0.0,
+        "max": 1500.0
+      },
+      "frostTolerance": "No",
+      "droughtTolerance": "Low",
+      "waterloggingTolerance": "High",
+      "chillHours": {
+        "min": null,
+        "max": null
+      },
+      "majorProducingStates": [
+        "West Bengal",
+        "Uttar Pradesh",
+        "Punjab",
+        "Odisha",
+        "Andhra Pradesh",
+        "Tamil Nadu"
+      ]
+    },
+    {
+      "cropId": "CRP-02",
+      "crop": "Wheat",
+      "category": "Cereal",
+      "season": "Rabi",
+      "durationDays": {
+        "min": 110,
+        "max": 140
+      },
+      "temperatureC": {
+        "minimum": 4.0,
+        "optimum": {
+          "min": 15.0,
+          "max": 22.0
+        },
+        "maximum": 30.0
+      },
+      "rainfallMm": {
+        "minimum": 300.0,
+        "optimum": {
+          "min": 450.0,
+          "max": 750.0
+        },
+        "maximum": 1100.0
+      },
+      "humidityPct": {
+        "min": 50.0,
+        "max": 70.0
+      },
+      "soilPh": {
+        "min": 6.0,
+        "max": 8.0
+      },
+      "preferredSoilTexture": "Well-drained Loam / Clay Loam",
+      "elevationM": {
+        "min": 0.0,
+        "max": 2200.0
+      },
+      "frostTolerance": "Moderate",
+      "droughtTolerance": "Moderate",
+      "waterloggingTolerance": "Low",
+      "chillHours": {
+        "min": null,
+        "max": null
+      },
+      "majorProducingStates": [
+        "Uttar Pradesh",
+        "Madhya Pradesh",
+        "Punjab",
+        "Haryana",
+        "Rajasthan",
+        "Bihar"
+      ]
+    },
+    {
+      "cropId": "CRP-03",
+      "crop": "Maize (Corn)",
+      "category": "Cereal",
+      "season": "Kharif / Rabi",
+      "durationDays": {
+        "min": 90,
+        "max": 115
+      },
+      "temperatureC": {
+        "minimum": 10.0,
+        "optimum": {
+          "min": 21.0,
+          "max": 28.0
+        },
+        "maximum": 35.0
+      },
+      "rainfallMm": {
+        "minimum": 500.0,
+        "optimum": {
+          "min": 600.0,
+          "max": 1000.0
+        },
+        "maximum": 1500.0
+      },
+      "humidityPct": {
+        "min": 60.0,
+        "max": 80.0
+      },
+      "soilPh": {
+        "min": 5.8,
+        "max": 7.5
+      },
+      "preferredSoilTexture": "Sandy Loam / Alluvial Loam",
+      "elevationM": {
+        "min": 0.0,
+        "max": 2000.0
+      },
+      "frostTolerance": "No",
+      "droughtTolerance": "Moderate",
+      "waterloggingTolerance": "Low",
+      "chillHours": {
+        "min": null,
+        "max": null
+      },
+      "majorProducingStates": [
+        "Karnataka",
+        "Madhya Pradesh",
+        "Maharashtra",
+        "Bihar",
+        "Telangana",
+        "Tamil Nadu"
+      ]
+    },
+    {
+      "cropId": "CRP-04",
+      "crop": "Ragi (Finger Millet)",
+      "category": "Nutri-Cereal / Millet",
+      "season": "Kharif",
+      "durationDays": {
+        "min": 105,
+        "max": 125
+      },
+      "temperatureC": {
+        "minimum": 15.0,
+        "optimum": {
+          "min": 22.0,
+          "max": 30.0
+        },
+        "maximum": 36.0
+      },
+      "rainfallMm": {
+        "minimum": 400.0,
+        "optimum": {
+          "min": 500.0,
+          "max": 900.0
+        },
+        "maximum": 1300.0
+      },
+      "humidityPct": {
+        "min": 55.0,
+        "max": 75.0
+      },
+      "soilPh": {
+        "min": 5.0,
+        "max": 8.2
+      },
+      "preferredSoilTexture": "Red Loam / Sandy Loam / Lateritic",
+      "elevationM": {
+        "min": 0.0,
+        "max": 2100.0
+      },
+      "frostTolerance": "No",
+      "droughtTolerance": "High",
+      "waterloggingTolerance": "Low",
+      "chillHours": {
+        "min": null,
+        "max": null
+      },
+      "majorProducingStates": [
+        "Karnataka",
+        "Tamil Nadu",
+        "Uttarakhand",
+        "Odisha",
+        "Maharashtra"
+      ]
+    },
+    {
+      "cropId": "CRP-05",
+      "crop": "Bajra (Pearl Millet)",
+      "category": "Nutri-Cereal / Millet",
+      "season": "Kharif",
+      "durationDays": {
+        "min": 75,
+        "max": 95
+      },
+      "temperatureC": {
+        "minimum": 18.0,
+        "optimum": {
+          "min": 25.0,
+          "max": 34.0
+        },
+        "maximum": 42.0
+      },
+      "rainfallMm": {
+        "minimum": 250.0,
+        "optimum": {
+          "min": 350.0,
+          "max": 650.0
+        },
+        "maximum": 900.0
+      },
+      "humidityPct": {
+        "min": 40.0,
+        "max": 65.0
+      },
+      "soilPh": {
+        "min": 6.5,
+        "max": 8.5
+      },
+      "preferredSoilTexture": "Sandy / Sandy Loam / Light Black",
+      "elevationM": {
+        "min": 0.0,
+        "max": 1000.0
+      },
+      "frostTolerance": "No",
+      "droughtTolerance": "Very High",
+      "waterloggingTolerance": "Very Low",
+      "chillHours": {
+        "min": null,
+        "max": null
+      },
+      "majorProducingStates": [
+        "Rajasthan",
+        "Uttar Pradesh",
+        "Haryana",
+        "Gujarat",
+        "Madhya Pradesh"
+      ]
+    },
+    {
+      "cropId": "CRP-06",
+      "crop": "Jowar (Sorghum)",
+      "category": "Nutri-Cereal / Millet",
+      "season": "Kharif / Rabi",
+      "durationDays": {
+        "min": 100,
+        "max": 120
+      },
+      "temperatureC": {
+        "minimum": 15.0,
+        "optimum": {
+          "min": 24.0,
+          "max": 32.0
+        },
+        "maximum": 40.0
+      },
+      "rainfallMm": {
+        "minimum": 350.0,
+        "optimum": {
+          "min": 450.0,
+          "max": 850.0
+        },
+        "maximum": 1200.0
+      },
+      "humidityPct": {
+        "min": 45.0,
+        "max": 70.0
+      },
+      "soilPh": {
+        "min": 6.0,
+        "max": 8.5
+      },
+      "preferredSoilTexture": "Medium & Deep Black / Clay Loam",
+      "elevationM": {
+        "min": 0.0,
+        "max": 1200.0
+      },
+      "frostTolerance": "No",
+      "droughtTolerance": "High",
+      "waterloggingTolerance": "Low",
+      "chillHours": {
+        "min": null,
+        "max": null
+      },
+      "majorProducingStates": [
+        "Maharashtra",
+        "Karnataka",
+        "Rajasthan",
+        "Tamil Nadu",
+        "Madhya Pradesh"
+      ]
+    },
+    {
+      "cropId": "CRP-07",
+      "crop": "Barley",
+      "category": "Cereal",
+      "season": "Rabi",
+      "durationDays": {
+        "min": 110,
+        "max": 130
+      },
+      "temperatureC": {
+        "minimum": 2.0,
+        "optimum": {
+          "min": 12.0,
+          "max": 20.0
+        },
+        "maximum": 28.0
+      },
+      "rainfallMm": {
+        "minimum": 200.0,
+        "optimum": {
+          "min": 300.0,
+          "max": 550.0
+        },
+        "maximum": 850.0
+      },
+      "humidityPct": {
+        "min": 45.0,
+        "max": 65.0
+      },
+      "soilPh": {
+        "min": 6.5,
+        "max": 8.5
+      },
+      "preferredSoilTexture": "Sandy Loam / Loam (Saline tolerant)",
+      "elevationM": {
+        "min": 0.0,
+        "max": 3600.0
+      },
+      "frostTolerance": "High",
+      "droughtTolerance": "High",
+      "waterloggingTolerance": "Low",
+      "chillHours": {
+        "min": null,
+        "max": null
+      },
+      "majorProducingStates": [
+        "Rajasthan",
+        "Uttar Pradesh",
+        "Madhya Pradesh",
+        "Haryana",
+        "Ladakh"
+      ]
+    },
+    {
+      "cropId": "CRP-08",
+      "crop": "Chickpea (Bengal Gram)",
+      "category": "Pulse",
+      "season": "Rabi",
+      "durationDays": {
+        "min": 95,
+        "max": 120
+      },
+      "temperatureC": {
+        "minimum": 5.0,
+        "optimum": {
+          "min": 15.0,
+          "max": 24.0
+        },
+        "maximum": 30.0
+      },
+      "rainfallMm": {
+        "minimum": 300.0,
+        "optimum": {
+          "min": 400.0,
+          "max": 650.0
+        },
+        "maximum": 900.0
+      },
+      "humidityPct": {
+        "min": 45.0,
+        "max": 65.0
+      },
+      "soilPh": {
+        "min": 6.0,
+        "max": 8.0
+      },
+      "preferredSoilTexture": "Deep Black / Sandy Loam",
+      "elevationM": {
+        "min": 0.0,
+        "max": 1500.0
+      },
+      "frostTolerance": "Moderate",
+      "droughtTolerance": "High",
+      "waterloggingTolerance": "Very Low",
+      "chillHours": {
+        "min": null,
+        "max": null
+      },
+      "majorProducingStates": [
+        "Madhya Pradesh",
+        "Maharashtra",
+        "Rajasthan",
+        "Karnataka",
+        "Uttar Pradesh"
+      ]
+    },
+    {
+      "cropId": "CRP-09",
+      "crop": "Pigeonpea (Tur / Arhar)",
+      "category": "Pulse",
+      "season": "Kharif",
+      "durationDays": {
+        "min": 140,
+        "max": 180
+      },
+      "temperatureC": {
+        "minimum": 15.0,
+        "optimum": {
+          "min": 22.0,
+          "max": 30.0
+        },
+        "maximum": 38.0
+      },
+      "rainfallMm": {
+        "minimum": 550.0,
+        "optimum": {
+          "min": 650.0,
+          "max": 1000.0
+        },
+        "maximum": 1400.0
+      },
+      "humidityPct": {
+        "min": 55.0,
+        "max": 75.0
+      },
+      "soilPh": {
+        "min": 6.0,
+        "max": 7.8
+      },
+      "preferredSoilTexture": "Black Cotton / Red Loam / Alluvial",
+      "elevationM": {
+        "min": 0.0,
+        "max": 1200.0
+      },
+      "frostTolerance": "No",
+      "droughtTolerance": "High",
+      "waterloggingTolerance": "Very Low",
+      "chillHours": {
+        "min": null,
+        "max": null
+      },
+      "majorProducingStates": [
+        "Maharashtra",
+        "Karnataka",
+        "Madhya Pradesh",
+        "Uttar Pradesh",
+        "Gujarat"
+      ]
+    },
+    {
+      "cropId": "CRP-10",
+      "crop": "Green Gram (Moong)",
+      "category": "Pulse",
+      "season": "Kharif / Zaid",
+      "durationDays": {
+        "min": 60,
+        "max": 75
+      },
+      "temperatureC": {
+        "minimum": 18.0,
+        "optimum": {
+          "min": 25.0,
+          "max": 34.0
+        },
+        "maximum": 40.0
+      },
+      "rainfallMm": {
+        "minimum": 350.0,
+        "optimum": {
+          "min": 450.0,
+          "max": 750.0
+        },
+        "maximum": 1100.0
+      },
+      "humidityPct": {
+        "min": 50.0,
+        "max": 70.0
+      },
+      "soilPh": {
+        "min": 6.2,
+        "max": 7.8
+      },
+      "preferredSoilTexture": "Well-drained Loam / Sandy Loam",
+      "elevationM": {
+        "min": 0.0,
+        "max": 1200.0
+      },
+      "frostTolerance": "No",
+      "droughtTolerance": "Moderate",
+      "waterloggingTolerance": "Low",
+      "chillHours": {
+        "min": null,
+        "max": null
+      },
+      "majorProducingStates": [
+        "Rajasthan",
+        "Maharashtra",
+        "Karnataka",
+        "Odisha",
+        "Madhya Pradesh"
+      ]
+    },
+    {
+      "cropId": "CRP-11",
+      "crop": "Black Gram (Urad)",
+      "category": "Pulse",
+      "season": "Kharif / Rabi",
+      "durationDays": {
+        "min": 70,
+        "max": 85
+      },
+      "temperatureC": {
+        "minimum": 18.0,
+        "optimum": {
+          "min": 24.0,
+          "max": 32.0
+        },
+        "maximum": 38.0
+      },
+      "rainfallMm": {
+        "minimum": 450.0,
+        "optimum": {
+          "min": 600.0,
+          "max": 900.0
+        },
+        "maximum": 1300.0
+      },
+      "humidityPct": {
+        "min": 60.0,
+        "max": 80.0
+      },
+      "soilPh": {
+        "min": 6.0,
+        "max": 7.8
+      },
+      "preferredSoilTexture": "Black Cotton / Clay Loam",
+      "elevationM": {
+        "min": 0.0,
+        "max": 1200.0
+      },
+      "frostTolerance": "No",
+      "droughtTolerance": "Moderate",
+      "waterloggingTolerance": "Low",
+      "chillHours": {
+        "min": null,
+        "max": null
+      },
+      "majorProducingStates": [
+        "Madhya Pradesh",
+        "Uttar Pradesh",
+        "Andhra Pradesh",
+        "Tamil Nadu",
+        "Rajasthan"
+      ]
+    },
+    {
+      "cropId": "CRP-12",
+      "crop": "Lentil (Masoor)",
+      "category": "Pulse",
+      "season": "Rabi",
+      "durationDays": {
+        "min": 105,
+        "max": 125
+      },
+      "temperatureC": {
+        "minimum": 4.0,
+        "optimum": {
+          "min": 15.0,
+          "max": 22.0
+        },
+        "maximum": 28.0
+      },
+      "rainfallMm": {
+        "minimum": 250.0,
+        "optimum": {
+          "min": 350.0,
+          "max": 600.0
+        },
+        "maximum": 850.0
+      },
+      "humidityPct": {
+        "min": 50.0,
+        "max": 70.0
+      },
+      "soilPh": {
+        "min": 6.0,
+        "max": 7.8
+      },
+      "preferredSoilTexture": "Alluvial Loam / Clay Loam",
+      "elevationM": {
+        "min": 0.0,
+        "max": 1800.0
+      },
+      "frostTolerance": "Moderate",
+      "droughtTolerance": "High",
+      "waterloggingTolerance": "Low",
+      "chillHours": {
+        "min": null,
+        "max": null
+      },
+      "majorProducingStates": [
+        "Madhya Pradesh",
+        "Uttar Pradesh",
+        "Bihar",
+        "West Bengal"
+      ]
+    },
+    {
+      "cropId": "CRP-13",
+      "crop": "Groundnut (Peanut)",
+      "category": "Oilseed",
+      "season": "Kharif / Rabi",
+      "durationDays": {
+        "min": 100,
+        "max": 125
+      },
+      "temperatureC": {
+        "minimum": 16.0,
+        "optimum": {
+          "min": 24.0,
+          "max": 32.0
+        },
+        "maximum": 38.0
+      },
+      "rainfallMm": {
+        "minimum": 450.0,
+        "optimum": {
+          "min": 550.0,
+          "max": 900.0
+        },
+        "maximum": 1300.0
+      },
+      "humidityPct": {
+        "min": 55.0,
+        "max": 75.0
+      },
+      "soilPh": {
+        "min": 6.0,
+        "max": 7.5
+      },
+      "preferredSoilTexture": "Friable Sandy Loam / Red Loam",
+      "elevationM": {
+        "min": 0.0,
+        "max": 1100.0
+      },
+      "frostTolerance": "No",
+      "droughtTolerance": "Moderate",
+      "waterloggingTolerance": "Very Low",
+      "chillHours": {
+        "min": null,
+        "max": null
+      },
+      "majorProducingStates": [
+        "Gujarat",
+        "Rajasthan",
+        "Tamil Nadu",
+        "Andhra Pradesh",
+        "Karnataka"
+      ]
+    },
+    {
+      "cropId": "CRP-14",
+      "crop": "Soybean",
+      "category": "Oilseed",
+      "season": "Kharif",
+      "durationDays": {
+        "min": 90,
+        "max": 110
+      },
+      "temperatureC": {
+        "minimum": 15.0,
+        "optimum": {
+          "min": 22.0,
+          "max": 30.0
+        },
+        "maximum": 36.0
+      },
+      "rainfallMm": {
+        "minimum": 550.0,
+        "optimum": {
+          "min": 650.0,
+          "max": 1000.0
+        },
+        "maximum": 1400.0
+      },
+      "humidityPct": {
+        "min": 60.0,
+        "max": 80.0
+      },
+      "soilPh": {
+        "min": 6.0,
+        "max": 7.5
+      },
+      "preferredSoilTexture": "Well-drained Black / Clay Loam",
+      "elevationM": {
+        "min": 0.0,
+        "max": 1500.0
+      },
+      "frostTolerance": "No",
+      "droughtTolerance": "Moderate",
+      "waterloggingTolerance": "Low",
+      "chillHours": {
+        "min": null,
+        "max": null
+      },
+      "majorProducingStates": [
+        "Madhya Pradesh",
+        "Maharashtra",
+        "Rajasthan",
+        "Karnataka",
+        "Telangana"
+      ]
+    },
+    {
+      "cropId": "CRP-15",
+      "crop": "Rapeseed & Mustard",
+      "category": "Oilseed",
+      "season": "Rabi",
+      "durationDays": {
+        "min": 110,
+        "max": 135
+      },
+      "temperatureC": {
+        "minimum": 4.0,
+        "optimum": {
+          "min": 14.0,
+          "max": 22.0
+        },
+        "maximum": 28.0
+      },
+      "rainfallMm": {
+        "minimum": 250.0,
+        "optimum": {
+          "min": 350.0,
+          "max": 600.0
+        },
+        "maximum": 850.0
+      },
+      "humidityPct": {
+        "min": 45.0,
+        "max": 65.0
+      },
+      "soilPh": {
+        "min": 6.0,
+        "max": 8.2
+      },
+      "preferredSoilTexture": "Sandy Loam / Alluvial Loam",
+      "elevationM": {
+        "min": 0.0,
+        "max": 1800.0
+      },
+      "frostTolerance": "Moderate",
+      "droughtTolerance": "High",
+      "waterloggingTolerance": "Low",
+      "chillHours": {
+        "min": null,
+        "max": null
+      },
+      "majorProducingStates": [
+        "Rajasthan",
+        "Madhya Pradesh",
+        "Haryana",
+        "Uttar Pradesh",
+        "West Bengal"
+      ]
+    },
+    {
+      "cropId": "CRP-16",
+      "crop": "Sunflower",
+      "category": "Oilseed",
+      "season": "Kharif / Rabi",
+      "durationDays": {
+        "min": 85,
+        "max": 105
+      },
+      "temperatureC": {
+        "minimum": 12.0,
+        "optimum": {
+          "min": 20.0,
+          "max": 28.0
+        },
+        "maximum": 35.0
+      },
+      "rainfallMm": {
+        "minimum": 350.0,
+        "optimum": {
+          "min": 450.0,
+          "max": 750.0
+        },
+        "maximum": 1100.0
+      },
+      "humidityPct": {
+        "min": 50.0,
+        "max": 70.0
+      },
+      "soilPh": {
+        "min": 6.2,
+        "max": 8.0
+      },
+      "preferredSoilTexture": "Black / Red Loam / Alluvial",
+      "elevationM": {
+        "min": 0.0,
+        "max": 1400.0
+      },
+      "frostTolerance": "No",
+      "droughtTolerance": "High",
+      "waterloggingTolerance": "Low",
+      "chillHours": {
+        "min": null,
+        "max": null
+      },
+      "majorProducingStates": [
+        "Karnataka",
+        "Haryana",
+        "Odisha",
+        "Maharashtra",
+        "Bihar"
+      ]
+    },
+    {
+      "cropId": "CRP-17",
+      "crop": "Castor",
+      "category": "Oilseed",
+      "season": "Kharif",
+      "durationDays": {
+        "min": 140,
+        "max": 170
+      },
+      "temperatureC": {
+        "minimum": 15.0,
+        "optimum": {
+          "min": 22.0,
+          "max": 32.0
+        },
+        "maximum": 40.0
+      },
+      "rainfallMm": {
+        "minimum": 350.0,
+        "optimum": {
+          "min": 450.0,
+          "max": 750.0
+        },
+        "maximum": 1100.0
+      },
+      "humidityPct": {
+        "min": 45.0,
+        "max": 65.0
+      },
+      "soilPh": {
+        "min": 6.0,
+        "max": 8.2
+      },
+      "preferredSoilTexture": "Sandy Loam / Red Loam",
+      "elevationM": {
+        "min": 0.0,
+        "max": 1000.0
+      },
+      "frostTolerance": "No",
+      "droughtTolerance": "Very High",
+      "waterloggingTolerance": "Very Low",
+      "chillHours": {
+        "min": null,
+        "max": null
+      },
+      "majorProducingStates": [
+        "Gujarat",
+        "Rajasthan",
+        "Andhra Pradesh",
+        "Telangana"
+      ]
+    },
+    {
+      "cropId": "CRP-18",
+      "crop": "Cotton",
+      "category": "Fibre / Cash Crop",
+      "season": "Kharif",
+      "durationDays": {
+        "min": 150,
+        "max": 180
+      },
+      "temperatureC": {
+        "minimum": 16.0,
+        "optimum": {
+          "min": 22.0,
+          "max": 32.0
+        },
+        "maximum": 40.0
+      },
+      "rainfallMm": {
+        "minimum": 500.0,
+        "optimum": {
+          "min": 650.0,
+          "max": 1050.0
+        },
+        "maximum": 1400.0
+      },
+      "humidityPct": {
+        "min": 55.0,
+        "max": 75.0
+      },
+      "soilPh": {
+        "min": 6.0,
+        "max": 8.2
+      },
+      "preferredSoilTexture": "Deep & Medium Black Cotton (Regur)",
+      "elevationM": {
+        "min": 0.0,
+        "max": 900.0
+      },
+      "frostTolerance": "No",
+      "droughtTolerance": "Moderate",
+      "waterloggingTolerance": "Low",
+      "chillHours": {
+        "min": null,
+        "max": null
+      },
+      "majorProducingStates": [
+        "Gujarat",
+        "Maharashtra",
+        "Telangana",
+        "Karnataka",
+        "Haryana",
+        "Rajasthan"
+      ]
+    },
+    {
+      "cropId": "CRP-19",
+      "crop": "Jute",
+      "category": "Fibre / Cash Crop",
+      "season": "Kharif",
+      "durationDays": {
+        "min": 110,
+        "max": 130
+      },
+      "temperatureC": {
+        "minimum": 18.0,
+        "optimum": {
+          "min": 25.0,
+          "max": 34.0
+        },
+        "maximum": 40.0
+      },
+      "rainfallMm": {
+        "minimum": 1200.0,
+        "optimum": {
+          "min": 1500.0,
+          "max": 2200.0
+        },
+        "maximum": 3000.0
+      },
+      "humidityPct": {
+        "min": 75.0,
+        "max": 92.0
+      },
+      "soilPh": {
+        "min": 5.8,
+        "max": 7.5
+      },
+      "preferredSoilTexture": "New Gangetic Alluvial Loam",
+      "elevationM": {
+        "min": 0.0,
+        "max": 400.0
+      },
+      "frostTolerance": "No",
+      "droughtTolerance": "Low",
+      "waterloggingTolerance": "High",
+      "chillHours": {
+        "min": null,
+        "max": null
+      },
+      "majorProducingStates": [
+        "West Bengal",
+        "Bihar",
+        "Assam",
+        "Odisha"
+      ]
+    },
+    {
+      "cropId": "CRP-20",
+      "crop": "Sugarcane",
+      "category": "Sugar / Cash Crop",
+      "season": "Annual",
+      "durationDays": {
+        "min": 300,
+        "max": 365
+      },
+      "temperatureC": {
+        "minimum": 15.0,
+        "optimum": {
+          "min": 22.0,
+          "max": 32.0
+        },
+        "maximum": 38.0
+      },
+      "rainfallMm": {
+        "minimum": 1000.0,
+        "optimum": {
+          "min": 1200.0,
+          "max": 1800.0
+        },
+        "maximum": 2500.0
+      },
+      "humidityPct": {
+        "min": 65.0,
+        "max": 85.0
+      },
+      "soilPh": {
+        "min": 6.0,
+        "max": 8.0
+      },
+      "preferredSoilTexture": "Deep Alluvial / Black / Loam",
+      "elevationM": {
+        "min": 0.0,
+        "max": 1000.0
+      },
+      "frostTolerance": "No",
+      "droughtTolerance": "Low",
+      "waterloggingTolerance": "Moderate",
+      "chillHours": {
+        "min": null,
+        "max": null
+      },
+      "majorProducingStates": [
+        "Uttar Pradesh",
+        "Maharashtra",
+        "Karnataka",
+        "Tamil Nadu",
+        "Bihar",
+        "Gujarat"
+      ]
+    },
+    {
+      "cropId": "CRP-21",
+      "crop": "Potato",
+      "category": "Tuber / Vegetable",
+      "season": "Rabi",
+      "durationDays": {
+        "min": 80,
+        "max": 110
+      },
+      "temperatureC": {
+        "minimum": 4.0,
+        "optimum": {
+          "min": 15.0,
+          "max": 22.0
+        },
+        "maximum": 28.0
+      },
+      "rainfallMm": {
+        "minimum": 350.0,
+        "optimum": {
+          "min": 450.0,
+          "max": 750.0
+        },
+        "maximum": 1100.0
+      },
+      "humidityPct": {
+        "min": 60.0,
+        "max": 80.0
+      },
+      "soilPh": {
+        "min": 5.2,
+        "max": 6.8
+      },
+      "preferredSoilTexture": "Friable Sandy Loam / Loam",
+      "elevationM": {
+        "min": 0.0,
+        "max": 2600.0
+      },
+      "frostTolerance": "Low",
+      "droughtTolerance": "Low",
+      "waterloggingTolerance": "Very Low",
+      "chillHours": {
+        "min": null,
+        "max": null
+      },
+      "majorProducingStates": [
+        "Uttar Pradesh",
+        "West Bengal",
+        "Bihar",
+        "Gujarat",
+        "Madhya Pradesh",
+        "Punjab"
+      ]
+    },
+    {
+      "cropId": "CRP-22",
+      "crop": "Onion",
+      "category": "Vegetable / Spice",
+      "season": "Rabi / Kharif",
+      "durationDays": {
+        "min": 100,
+        "max": 130
+      },
+      "temperatureC": {
+        "minimum": 8.0,
+        "optimum": {
+          "min": 16.0,
+          "max": 25.0
+        },
+        "maximum": 32.0
+      },
+      "rainfallMm": {
+        "minimum": 350.0,
+        "optimum": {
+          "min": 450.0,
+          "max": 750.0
+        },
+        "maximum": 1000.0
+      },
+      "humidityPct": {
+        "min": 50.0,
+        "max": 70.0
+      },
+      "soilPh": {
+        "min": 6.0,
+        "max": 7.5
+      },
+      "preferredSoilTexture": "Friable Loam / Alluvial / Black",
+      "elevationM": {
+        "min": 0.0,
+        "max": 1500.0
+      },
+      "frostTolerance": "Low",
+      "droughtTolerance": "Moderate",
+      "waterloggingTolerance": "Very Low",
+      "chillHours": {
+        "min": null,
+        "max": null
+      },
+      "majorProducingStates": [
+        "Maharashtra",
+        "Madhya Pradesh",
+        "Karnataka",
+        "Gujarat",
+        "Rajasthan"
+      ]
+    },
+    {
+      "cropId": "CRP-23",
+      "crop": "Tomato",
+      "category": "Vegetable",
+      "season": "Rabi / Kharif",
+      "durationDays": {
+        "min": 90,
+        "max": 120
+      },
+      "temperatureC": {
+        "minimum": 10.0,
+        "optimum": {
+          "min": 18.0,
+          "max": 27.0
+        },
+        "maximum": 34.0
+      },
+      "rainfallMm": {
+        "minimum": 400.0,
+        "optimum": {
+          "min": 500.0,
+          "max": 850.0
+        },
+        "maximum": 1200.0
+      },
+      "humidityPct": {
+        "min": 55.0,
+        "max": 75.0
+      },
+      "soilPh": {
+        "min": 5.8,
+        "max": 7.2
+      },
+      "preferredSoilTexture": "Well-drained Sandy Loam / Red Loam",
+      "elevationM": {
+        "min": 0.0,
+        "max": 1800.0
+      },
+      "frostTolerance": "No",
+      "droughtTolerance": "Moderate",
+      "waterloggingTolerance": "Very Low",
+      "chillHours": {
+        "min": null,
+        "max": null
+      },
+      "majorProducingStates": [
+        "Madhya Pradesh",
+        "Andhra Pradesh",
+        "Karnataka",
+        "Odisha",
+        "Gujarat"
+      ]
+    },
+    {
+      "cropId": "CRP-24",
+      "crop": "Chilli (Red & Green)",
+      "category": "Spice",
+      "season": "Kharif / Rabi",
+      "durationDays": {
+        "min": 130,
+        "max": 160
+      },
+      "temperatureC": {
+        "minimum": 15.0,
+        "optimum": {
+          "min": 20.0,
+          "max": 30.0
+        },
+        "maximum": 36.0
+      },
+      "rainfallMm": {
+        "minimum": 550.0,
+        "optimum": {
+          "min": 650.0,
+          "max": 1050.0
+        },
+        "maximum": 1400.0
+      },
+      "humidityPct": {
+        "min": 60.0,
+        "max": 80.0
+      },
+      "soilPh": {
+        "min": 6.0,
+        "max": 7.5
+      },
+      "preferredSoilTexture": "Black Cotton / Red Loam / Alluvial",
+      "elevationM": {
+        "min": 0.0,
+        "max": 1200.0
+      },
+      "frostTolerance": "No",
+      "droughtTolerance": "Moderate",
+      "waterloggingTolerance": "Very Low",
+      "chillHours": {
+        "min": null,
+        "max": null
+      },
+      "majorProducingStates": [
+        "Andhra Pradesh",
+        "Telangana",
+        "Madhya Pradesh",
+        "Karnataka",
+        "Odisha"
+      ]
+    },
+    {
+      "cropId": "CRP-25",
+      "crop": "Turmeric",
+      "category": "Spice",
+      "season": "Kharif / Annual",
+      "durationDays": {
+        "min": 210,
+        "max": 270
+      },
+      "temperatureC": {
+        "minimum": 15.0,
+        "optimum": {
+          "min": 22.0,
+          "max": 30.0
+        },
+        "maximum": 36.0
+      },
+      "rainfallMm": {
+        "minimum": 1100.0,
+        "optimum": {
+          "min": 1400.0,
+          "max": 2000.0
+        },
+        "maximum": 2800.0
+      },
+      "humidityPct": {
+        "min": 70.0,
+        "max": 88.0
+      },
+      "soilPh": {
+        "min": 5.5,
+        "max": 7.2
+      },
+      "preferredSoilTexture": "Friable Red Loam / Alluvial Loam",
+      "elevationM": {
+        "min": 0.0,
+        "max": 1400.0
+      },
+      "frostTolerance": "No",
+      "droughtTolerance": "Low",
+      "waterloggingTolerance": "Very Low",
+      "chillHours": {
+        "min": null,
+        "max": null
+      },
+      "majorProducingStates": [
+        "Maharashtra",
+        "Telangana",
+        "Karnataka",
+        "Tamil Nadu",
+        "Meghalaya"
+      ]
+    },
+    {
+      "cropId": "CRP-26",
+      "crop": "Ginger",
+      "category": "Spice",
+      "season": "Kharif / Annual",
+      "durationDays": {
+        "min": 210,
+        "max": 240
+      },
+      "temperatureC": {
+        "minimum": 14.0,
+        "optimum": {
+          "min": 20.0,
+          "max": 28.0
+        },
+        "maximum": 34.0
+      },
+      "rainfallMm": {
+        "minimum": 1300.0,
+        "optimum": {
+          "min": 1500.0,
+          "max": 2400.0
+        },
+        "maximum": 3200.0
+      },
+      "humidityPct": {
+        "min": 75.0,
+        "max": 90.0
+      },
+      "soilPh": {
+        "min": 5.2,
+        "max": 6.8
+      },
+      "preferredSoilTexture": "Sandy Loam / Lateritic Forest Loam",
+      "elevationM": {
+        "min": 0.0,
+        "max": 1600.0
+      },
+      "frostTolerance": "No",
+      "droughtTolerance": "Low",
+      "waterloggingTolerance": "Very Low",
+      "chillHours": {
+        "min": null,
+        "max": null
+      },
+      "majorProducingStates": [
+        "Madhya Pradesh",
+        "Karnataka",
+        "Assam",
+        "West Bengal",
+        "Meghalaya",
+        "Sikkim"
+      ]
+    },
+    {
+      "cropId": "CRP-27",
+      "crop": "Black Pepper",
+      "category": "Spice / Plantation",
+      "season": "Perennial",
+      "durationDays": {
+        "min": 365,
+        "max": 365
+      },
+      "temperatureC": {
+        "minimum": 16.0,
+        "optimum": {
+          "min": 22.0,
+          "max": 30.0
+        },
+        "maximum": 35.0
+      },
+      "rainfallMm": {
+        "minimum": 1800.0,
+        "optimum": {
+          "min": 2000.0,
+          "max": 3000.0
+        },
+        "maximum": 4000.0
+      },
+      "humidityPct": {
+        "min": 75.0,
+        "max": 92.0
+      },
+      "soilPh": {
+        "min": 5.0,
+        "max": 6.5
+      },
+      "preferredSoilTexture": "Red Lateritic / Forest Loam",
+      "elevationM": {
+        "min": 0.0,
+        "max": 1200.0
+      },
+      "frostTolerance": "No",
+      "droughtTolerance": "Low",
+      "waterloggingTolerance": "Low",
+      "chillHours": {
+        "min": null,
+        "max": null
+      },
+      "majorProducingStates": [
+        "Karnataka",
+        "Kerala",
+        "Tamil Nadu"
+      ]
+    },
+    {
+      "cropId": "CRP-28",
+      "crop": "Small Cardamom",
+      "category": "Spice / Plantation",
+      "season": "Perennial",
+      "durationDays": {
+        "min": 365,
+        "max": 365
+      },
+      "temperatureC": {
+        "minimum": 10.0,
+        "optimum": {
+          "min": 15.0,
+          "max": 24.0
+        },
+        "maximum": 30.0
+      },
+      "rainfallMm": {
+        "minimum": 1500.0,
+        "optimum": {
+          "min": 1800.0,
+          "max": 3200.0
+        },
+        "maximum": 4500.0
+      },
+      "humidityPct": {
+        "min": 75.0,
+        "max": 95.0
+      },
+      "soilPh": {
+        "min": 4.8,
+        "max": 6.2
+      },
+      "preferredSoilTexture": "Humus-rich Forest Loam",
+      "elevationM": {
+        "min": 600.0,
+        "max": 1500.0
+      },
+      "frostTolerance": "No",
+      "droughtTolerance": "Low",
+      "waterloggingTolerance": "Low",
+      "chillHours": {
+        "min": null,
+        "max": null
+      },
+      "majorProducingStates": [
+        "Kerala",
+        "Karnataka",
+        "Tamil Nadu"
+      ]
+    },
+    {
+      "cropId": "CRP-29",
+      "crop": "Large Cardamom",
+      "category": "Spice / Plantation",
+      "season": "Perennial",
+      "durationDays": {
+        "min": 365,
+        "max": 365
+      },
+      "temperatureC": {
+        "minimum": 4.0,
+        "optimum": {
+          "min": 10.0,
+          "max": 20.0
+        },
+        "maximum": 25.0
+      },
+      "rainfallMm": {
+        "minimum": 1800.0,
+        "optimum": {
+          "min": 2200.0,
+          "max": 3200.0
+        },
+        "maximum": 4000.0
+      },
+      "humidityPct": {
+        "min": 75.0,
+        "max": 95.0
+      },
+      "soilPh": {
+        "min": 4.8,
+        "max": 6.0
+      },
+      "preferredSoilTexture": "Acidic Forest Loam",
+      "elevationM": {
+        "min": 800.0,
+        "max": 2100.0
+      },
+      "frostTolerance": "Low",
+      "droughtTolerance": "Low",
+      "waterloggingTolerance": "Low",
+      "chillHours": {
+        "min": null,
+        "max": null
+      },
+      "majorProducingStates": [
+        "Sikkim",
+        "West Bengal (Darjeeling/Kalimpong)",
+        "Arunachal Pradesh"
+      ]
+    },
+    {
+      "cropId": "CRP-30",
+      "crop": "Cumin (Jeera)",
+      "category": "Seed Spice",
+      "season": "Rabi",
+      "durationDays": {
+        "min": 105,
+        "max": 120
+      },
+      "temperatureC": {
+        "minimum": 6.0,
+        "optimum": {
+          "min": 15.0,
+          "max": 24.0
+        },
+        "maximum": 30.0
+      },
+      "rainfallMm": {
+        "minimum": 150.0,
+        "optimum": {
+          "min": 250.0,
+          "max": 450.0
+        },
+        "maximum": 650.0
+      },
+      "humidityPct": {
+        "min": 35.0,
+        "max": 55.0
+      },
+      "soilPh": {
+        "min": 6.8,
+        "max": 8.2
+      },
+      "preferredSoilTexture": "Well-drained Sandy Loam",
+      "elevationM": {
+        "min": 0.0,
+        "max": 800.0
+      },
+      "frostTolerance": "No",
+      "droughtTolerance": "High",
+      "waterloggingTolerance": "Very Low",
+      "chillHours": {
+        "min": null,
+        "max": null
+      },
+      "majorProducingStates": [
+        "Gujarat",
+        "Rajasthan"
+      ]
+    },
+    {
+      "cropId": "CRP-31",
+      "crop": "Tea",
+      "category": "Plantation",
+      "season": "Perennial",
+      "durationDays": {
+        "min": 365,
+        "max": 365
+      },
+      "temperatureC": {
+        "minimum": 8.0,
+        "optimum": {
+          "min": 16.0,
+          "max": 25.0
+        },
+        "maximum": 30.0
+      },
+      "rainfallMm": {
+        "minimum": 1500.0,
+        "optimum": {
+          "min": 1800.0,
+          "max": 3000.0
+        },
+        "maximum": 4500.0
+      },
+      "humidityPct": {
+        "min": 75.0,
+        "max": 92.0
+      },
+      "soilPh": {
+        "min": 4.5,
+        "max": 5.8
+      },
+      "preferredSoilTexture": "Acidic Deep Well-drained Loam",
+      "elevationM": {
+        "min": 100.0,
+        "max": 2200.0
+      },
+      "frostTolerance": "Low",
+      "droughtTolerance": "Low",
+      "waterloggingTolerance": "Very Low",
+      "chillHours": {
+        "min": null,
+        "max": null
+      },
+      "majorProducingStates": [
+        "Assam",
+        "West Bengal (Darjeeling/Dooars)",
+        "Tamil Nadu (Nilgiris)",
+        "Kerala"
+      ]
+    },
+    {
+      "cropId": "CRP-32",
+      "crop": "Coffee (Arabica & Robusta)",
+      "category": "Plantation",
+      "season": "Perennial",
+      "durationDays": {
+        "min": 365,
+        "max": 365
+      },
+      "temperatureC": {
+        "minimum": 12.0,
+        "optimum": {
+          "min": 16.0,
+          "max": 25.0
+        },
+        "maximum": 30.0
+      },
+      "rainfallMm": {
+        "minimum": 1400.0,
+        "optimum": {
+          "min": 1600.0,
+          "max": 2500.0
+        },
+        "maximum": 3200.0
+      },
+      "humidityPct": {
+        "min": 70.0,
+        "max": 88.0
+      },
+      "soilPh": {
+        "min": 5.2,
+        "max": 6.5
+      },
+      "preferredSoilTexture": "Deep Friable Forest / Lateritic Loam",
+      "elevationM": {
+        "min": 600.0,
+        "max": 1600.0
+      },
+      "frostTolerance": "No",
+      "droughtTolerance": "Low",
+      "waterloggingTolerance": "Very Low",
+      "chillHours": {
+        "min": null,
+        "max": null
+      },
+      "majorProducingStates": [
+        "Karnataka (Kodagu/Chikkamagaluru/Hassan)",
+        "Kerala",
+        "Tamil Nadu"
+      ]
+    },
+    {
+      "cropId": "CRP-33",
+      "crop": "Coconut",
+      "category": "Plantation",
+      "season": "Perennial",
+      "durationDays": {
+        "min": 365,
+        "max": 365
+      },
+      "temperatureC": {
+        "minimum": 18.0,
+        "optimum": {
+          "min": 24.0,
+          "max": 31.0
+        },
+        "maximum": 36.0
+      },
+      "rainfallMm": {
+        "minimum": 1200.0,
+        "optimum": {
+          "min": 1500.0,
+          "max": 2500.0
+        },
+        "maximum": 3500.0
+      },
+      "humidityPct": {
+        "min": 70.0,
+        "max": 88.0
+      },
+      "soilPh": {
+        "min": 5.2,
+        "max": 8.0
+      },
+      "preferredSoilTexture": "Coastal Sandy / Alluvial / Lateritic",
+      "elevationM": {
+        "min": 0.0,
+        "max": 600.0
+      },
+      "frostTolerance": "No",
+      "droughtTolerance": "Moderate",
+      "waterloggingTolerance": "Moderate",
+      "chillHours": {
+        "min": null,
+        "max": null
+      },
+      "majorProducingStates": [
+        "Kerala",
+        "Tamil Nadu",
+        "Karnataka",
+        "Andhra Pradesh",
+        "West Bengal"
+      ]
+    },
+    {
+      "cropId": "CRP-34",
+      "crop": "Arecanut",
+      "category": "Plantation",
+      "season": "Perennial",
+      "durationDays": {
+        "min": 365,
+        "max": 365
+      },
+      "temperatureC": {
+        "minimum": 15.0,
+        "optimum": {
+          "min": 20.0,
+          "max": 30.0
+        },
+        "maximum": 35.0
+      },
+      "rainfallMm": {
+        "minimum": 1500.0,
+        "optimum": {
+          "min": 1800.0,
+          "max": 3000.0
+        },
+        "maximum": 4000.0
+      },
+      "humidityPct": {
+        "min": 75.0,
+        "max": 90.0
+      },
+      "soilPh": {
+        "min": 5.0,
+        "max": 6.8
+      },
+      "preferredSoilTexture": "Lateritic / Red Loam / Alluvial",
+      "elevationM": {
+        "min": 0.0,
+        "max": 1000.0
+      },
+      "frostTolerance": "No",
+      "droughtTolerance": "Low",
+      "waterloggingTolerance": "Low",
+      "chillHours": {
+        "min": null,
+        "max": null
+      },
+      "majorProducingStates": [
+        "Karnataka",
+        "Kerala",
+        "Assam",
+        "Meghalaya",
+        "West Bengal"
+      ]
+    },
+    {
+      "cropId": "CRP-35",
+      "crop": "Natural Rubber",
+      "category": "Plantation",
+      "season": "Perennial",
+      "durationDays": {
+        "min": 365,
+        "max": 365
+      },
+      "temperatureC": {
+        "minimum": 20.0,
+        "optimum": {
+          "min": 24.0,
+          "max": 30.0
+        },
+        "maximum": 35.0
+      },
+      "rainfallMm": {
+        "minimum": 2000.0,
+        "optimum": {
+          "min": 2200.0,
+          "max": 3200.0
+        },
+        "maximum": 4000.0
+      },
+      "humidityPct": {
+        "min": 75.0,
+        "max": 92.0
+      },
+      "soilPh": {
+        "min": 4.5,
+        "max": 6.2
+      },
+      "preferredSoilTexture": "Deep Well-drained Lateritic Soil",
+      "elevationM": {
+        "min": 0.0,
+        "max": 500.0
+      },
+      "frostTolerance": "No",
+      "droughtTolerance": "Low",
+      "waterloggingTolerance": "Low",
+      "chillHours": {
+        "min": null,
+        "max": null
+      },
+      "majorProducingStates": [
+        "Kerala",
+        "Tripura",
+        "Karnataka",
+        "Assam"
+      ]
+    },
+    {
+      "cropId": "CRP-36",
+      "crop": "Mango",
+      "category": "Horticulture / Fruit",
+      "season": "Perennial",
+      "durationDays": {
+        "min": 365,
+        "max": 365
+      },
+      "temperatureC": {
+        "minimum": 12.0,
+        "optimum": {
+          "min": 22.0,
+          "max": 32.0
+        },
+        "maximum": 40.0
+      },
+      "rainfallMm": {
+        "minimum": 600.0,
+        "optimum": {
+          "min": 750.0,
+          "max": 1500.0
+        },
+        "maximum": 2200.0
+      },
+      "humidityPct": {
+        "min": 50.0,
+        "max": 75.0
+      },
+      "soilPh": {
+        "min": 5.5,
+        "max": 7.5
+      },
+      "preferredSoilTexture": "Deep Alluvial / Red Loam / Lateritic",
+      "elevationM": {
+        "min": 0.0,
+        "max": 900.0
+      },
+      "frostTolerance": "No",
+      "droughtTolerance": "High",
+      "waterloggingTolerance": "Low",
+      "chillHours": {
+        "min": null,
+        "max": null
+      },
+      "majorProducingStates": [
+        "Uttar Pradesh",
+        "Andhra Pradesh",
+        "Bihar",
+        "Karnataka",
+        "Telangana",
+        "Gujarat"
+      ]
+    },
+    {
+      "cropId": "CRP-37",
+      "crop": "Banana",
+      "category": "Horticulture / Fruit",
+      "season": "Annual / Perennial",
+      "durationDays": {
+        "min": 300,
+        "max": 365
+      },
+      "temperatureC": {
+        "minimum": 15.0,
+        "optimum": {
+          "min": 22.0,
+          "max": 31.0
+        },
+        "maximum": 36.0
+      },
+      "rainfallMm": {
+        "minimum": 1000.0,
+        "optimum": {
+          "min": 1200.0,
+          "max": 2000.0
+        },
+        "maximum": 2800.0
+      },
+      "humidityPct": {
+        "min": 65.0,
+        "max": 85.0
+      },
+      "soilPh": {
+        "min": 6.0,
+        "max": 7.8
+      },
+      "preferredSoilTexture": "Deep Rich Alluvial / Clay Loam",
+      "elevationM": {
+        "min": 0.0,
+        "max": 1000.0
+      },
+      "frostTolerance": "No",
+      "droughtTolerance": "Low",
+      "waterloggingTolerance": "Low",
+      "chillHours": {
+        "min": null,
+        "max": null
+      },
+      "majorProducingStates": [
+        "Andhra Pradesh",
+        "Maharashtra",
+        "Gujarat",
+        "Tamil Nadu",
+        "Karnataka",
+        "UP"
+      ]
+    },
+    {
+      "cropId": "CRP-38",
+      "crop": "Apple",
+      "category": "Temperate Fruit",
+      "season": "Perennial",
+      "durationDays": {
+        "min": 365,
+        "max": 365
+      },
+      "temperatureC": {
+        "minimum": -5.0,
+        "optimum": {
+          "min": 10.0,
+          "max": 21.0
+        },
+        "maximum": 26.0
+      },
+      "rainfallMm": {
+        "minimum": 800.0,
+        "optimum": {
+          "min": 1000.0,
+          "max": 1400.0
+        },
+        "maximum": 1800.0
+      },
+      "humidityPct": {
+        "min": 55.0,
+        "max": 75.0
+      },
+      "soilPh": {
+        "min": 5.5,
+        "max": 6.8
+      },
+      "preferredSoilTexture": "Deep Well-drained Loam (Needs 800-1200 chill hrs)",
+      "elevationM": {
+        "min": 1500.0,
+        "max": 3200.0
+      },
+      "frostTolerance": "High",
+      "droughtTolerance": "Moderate",
+      "waterloggingTolerance": "Very Low",
+      "chillHours": {
+        "min": 800,
+        "max": 1200
+      },
+      "majorProducingStates": [
+        "Jammu & Kashmir",
+        "Himachal Pradesh",
+        "Uttarakhand",
+        "Arunachal Pradesh"
+      ]
+    },
+    {
+      "cropId": "CRP-39",
+      "crop": "Grapes",
+      "category": "Horticulture / Fruit",
+      "season": "Perennial",
+      "durationDays": {
+        "min": 365,
+        "max": 365
+      },
+      "temperatureC": {
+        "minimum": 10.0,
+        "optimum": {
+          "min": 18.0,
+          "max": 30.0
+        },
+        "maximum": 38.0
+      },
+      "rainfallMm": {
+        "minimum": 450.0,
+        "optimum": {
+          "min": 550.0,
+          "max": 850.0
+        },
+        "maximum": 1100.0
+      },
+      "humidityPct": {
+        "min": 45.0,
+        "max": 65.0
+      },
+      "soilPh": {
+        "min": 6.5,
+        "max": 8.0
+      },
+      "preferredSoilTexture": "Well-drained Sandy Loam / Medium Black",
+      "elevationM": {
+        "min": 0.0,
+        "max": 1000.0
+      },
+      "frostTolerance": "Low",
+      "droughtTolerance": "High",
+      "waterloggingTolerance": "Very Low",
+      "chillHours": {
+        "min": null,
+        "max": null
+      },
+      "majorProducingStates": [
+        "Maharashtra (Nashik/Sangli)",
+        "Karnataka (Vijayapura/Bengaluru)"
+      ]
+    },
+    {
+      "cropId": "CRP-40",
+      "crop": "Citrus (Orange / Kinnow)",
+      "category": "Horticulture / Fruit",
+      "season": "Perennial",
+      "durationDays": {
+        "min": 365,
+        "max": 365
+      },
+      "temperatureC": {
+        "minimum": 8.0,
+        "optimum": {
+          "min": 16.0,
+          "max": 28.0
+        },
+        "maximum": 36.0
+      },
+      "rainfallMm": {
+        "minimum": 650.0,
+        "optimum": {
+          "min": 800.0,
+          "max": 1400.0
+        },
+        "maximum": 2000.0
+      },
+      "humidityPct": {
+        "min": 55.0,
+        "max": 75.0
+      },
+      "soilPh": {
+        "min": 5.5,
+        "max": 7.5
+      },
+      "preferredSoilTexture": "Deep Well-drained Loam / Alluvial",
+      "elevationM": {
+        "min": 0.0,
+        "max": 1500.0
+      },
+      "frostTolerance": "Low",
+      "droughtTolerance": "Moderate",
+      "waterloggingTolerance": "Very Low",
+      "chillHours": {
+        "min": null,
+        "max": null
+      },
+      "majorProducingStates": [
+        "Punjab",
+        "Maharashtra (Nagpur)",
+        "Madhya Pradesh",
+        "Rajasthan",
+        "Assam"
+      ]
+    }
+  ]
+}

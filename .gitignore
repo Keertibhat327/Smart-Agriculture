@@ -10,6 +10,10 @@ __pycache__/
 .ml-packages/
 ml/cache/
 ml/artifacts/
+ml/data/india_crop_production.csv
+ml/data/india_agri_master_dataset-v4.xlsx
+ml/data/observed_weather_monthly.csv
+ml/data/observed_soil_soilgrids.csv
 .env
 .env.*
 !.env.example

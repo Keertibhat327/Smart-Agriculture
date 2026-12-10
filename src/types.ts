@@ -49,6 +49,20 @@ export interface ClimateProfile {
   drySpellDays: number;
   avgHumidityPct: number;
   avgWindMs: number;
+  frostDays?: number;
+  winterChillHours?: number;
+  seasonal?: Partial<Record<"kharif" | "rabi" | "summer", SeasonalClimateProfile>>;
+}
+
+export interface SeasonalClimateProfile {
+  rainfallMm: number;
+  avgTempC: number;
+  minTempC: number;
+  maxTempC: number;
+  avgHumidityPct: number;
+  heatStressDays: number;
+  drySpellDays: number;
+  frostDays: number;
 }
 
 export interface SoilProfile {
@@ -73,6 +87,8 @@ export interface CropRecommendation {
   expectedEfficiency: string;
   reasons: string[];
   warnings: string[];
+  coveragePct?: number;
+  matchType?: "requirements-screen" | "district-association";
 }
 
 export interface AreaAnalysis {
@@ -93,7 +109,7 @@ export interface AreaAnalysis {
     predictions: Array<{ crop: string; associationScore: number; season: string; droughtTolerance: string; sourceLabelCount: number }>;
     matchType?: "exact-district" | "nearest-district";
     distanceKm?: number;
-    modelEvaluation?: { trainingRows: number; testRows: number; microF1: number; macroF1: number; top3LabelRecall: number };
+    modelEvaluation?: { trainingRows: number; testRows: number; pairMicroF1: number; top3DistrictLabelRecall: number };
     note: string;
   };
   surroundings: {
