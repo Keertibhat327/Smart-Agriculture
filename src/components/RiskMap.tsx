@@ -7,12 +7,11 @@ interface RiskMapProps {
   geojson: GeoJsonFeatureCollection;
   computations: Record<string, RiskComputation>;
   selectedId: string;
-  onSelect: (id: string) => void;
   onPointAnalyze: (lat: number, lng: number) => void;
   location: [number, number];
 }
 
-export default function RiskMap({ geojson, computations, selectedId, onSelect, onPointAnalyze, location }: RiskMapProps) {
+export default function RiskMap({ geojson, computations, selectedId, onPointAnalyze, location }: RiskMapProps) {
   const mapRef = useRef<L.Map | null>(null);
   const layerRef = useRef<L.GeoJSON | null>(null);
   const markerRef = useRef<L.CircleMarker | null>(null);
@@ -140,7 +139,10 @@ export default function RiskMap({ geojson, computations, selectedId, onSelect, o
         const computation = computations[id];
         layer.on("click", (event) => {
           L.DomEvent.stopPropagation(event);
-          onSelect(id);
+          // Polygon clicks used to select only the saved Bengaluru snapshot. Route
+          // them through point analysis too, so every map click requests data for
+          // the actual clicked coordinates (including inside a displayed boundary).
+          onPointAnalyze(event.latlng.lat, event.latlng.lng);
         });
         layer.bindTooltip(
           `<strong>${feature.properties?.name}</strong><br/>${computation?.riskClass ?? "Unknown"} - ${computation?.score ?? "--"}/100`,
@@ -148,7 +150,7 @@ export default function RiskMap({ geojson, computations, selectedId, onSelect, o
         );
       },
     }).addTo(mapRef.current);
-  }, [geojson, computations, selectedId, onSelect]);
+  }, [geojson, computations, selectedId, onPointAnalyze]);
 
   return <div ref={containerRef} id="risk-map" className="risk-map" aria-label="Agricultural climate risk map for Karnataka and India point analysis" />;
 }

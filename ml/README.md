@@ -10,16 +10,19 @@ This is a trained **retrospective crop-yield index regressor**, not a validated 
 - Inputs: crop, season, seasonal rainfall, mean/max temperature, humidity, heat days and days below 1 mm rain. Production and area are not model features.
 - Seasons: Kharif June-September, Rabi October-December, Summer March-May of the recorded calendar year. These are approximate windows, not crop-specific phenology. Rabi harvest-year alignment must be verified for stronger work.
 - Training: 1997-2010, 292 records, 14 crops. Hold-out: complete later years 2011-2014, 80 records. No random row split that mixes the same climate-year across training and testing.
-- Algorithm: scikit-learn RandomForestRegressor, 300 trees, fixed random seed. Crop/season categories, normalization and support thresholds are fitted on training data only.
-- Test MAE: **0.2171** index units. Crop-season median baseline MAE: **0.2222**. Test R-squared: **-0.1096**. About 2.3% MAE improvement is small; negative R-squared indicates weak generalization. No accuracy percentage is claimed.
+- Algorithm: scikit-learn RandomForestRegressor, 300 trees, fixed random seed. Inputs include crop, season, climate, and the most recent prior observed yield for the same crop-season, normalized by a training-only median.
+- Evaluation is a rolling one-step chronological holdout: trained through 2010, then evaluated on 2011–2014. Later holdout predictions can use earlier observed holdout outcomes, never their own or future labels. This models repeated one-year-ahead updates; it is not a four-year forecast made in 2010.
+- Forest leaf size is selected using five rolling validation years (2006–2010), with crop-season medians refitted within each fold. The current candidate (minimum leaf size 2) was selected by pooled validation RMSE: 0.2897 versus 0.2917 for leaf size 5; validation R-squared was 0.1789 versus 0.1679.
+- Updated holdout MAE: **0.1879** index units versus **0.2222** for the median baseline (15.4% lower). RMSE: **0.2614** versus **0.2815** (7.1% lower). R-squared: **0.0859**. This is a modest improvement over the earlier climate-only model, but still weak for reliable field prediction. No accuracy percentage is claimed.
 
-Low performance is an experimental finding, not a reason to hide the result. This proves the offline training/evaluation/export pipeline works; it does not establish a useful agronomic model. District boundary changes, short seasonal windows, old records, the regional climate proxy, and absent irrigation/soil/variety labels are material limitations.
+The added prior-yield feature improves the held-out error, but low R-squared remains an experimental finding, not a reason to hide it. This proves the offline training/evaluation/export pipeline works; it does not establish a useful agronomic model. District boundary changes, short seasonal windows, old records, the regional climate proxy, and absent irrigation/soil/variety labels are material limitations.
 
 ## Files
 
 - `pilot-production.csv`: cleaned district subset before training support filtering.
 - `pilot-training.csv`: actual joined training/test records with features and split labels.
 - `train_pilot.py`: reproducible download, preprocessing, fitting and evaluation pipeline.
+- `train_pilot.py --prepared-csv ml/pilot-training.csv`: refit from the saved joined observations without downloading data.
 - `artifacts/bengaluru-rural-yield.joblib`: fitted pipeline and crop-season medians (local only; ignored by Git).
 - `../public/data/pilot-model.json`: deployed evaluation report, held-out predictions, feature importances, source URLs and SHA-256 hashes. No Python server runs on Vercel.
 - `cache/`: downloaded raw crop CSV and NASA response (local only; ignored by Git).
@@ -65,14 +68,16 @@ The current data inventory, data hashes, detailed evaluation and reproducible co
 
 The script joins yield outcomes to district-season weather using the master LGD crosswalk, records unmatched districts, and preserves missing soil values. The current master match rate is 90.68%; unmatched historic district names are not guessed into successor districts. Weather is aggregated over Kharif (June–October), Rabi (November–March across years), and Whole Year (January–December).
 
-The experimental target is log yield relative to the training median for the same crop, season and production unit. Features include crop, season, production unit, seasonal weather and district-season weather anomalies computed using earlier years only. Soil is excluded because pH coverage is about 33%. Whole years are held out; the evaluation selects among Random Forest, Extra Trees and HistGradientBoosting only when pooled rolling validation improves RMSE by at least 5% and every validation fold beats the baseline.
+The experimental target is log yield relative to the training median for the same crop, season and production unit. Features include crop, season, production unit, seasonal weather, district-season weather anomalies computed using earlier years only, and the latest prior yield for the same district/crop/season/unit. This prior outcome is valid for rolling one-step prediction, but makes the task unsuitable as a multi-year forecast when intervening yields are unknown. Soil is excluded because pH coverage is about 33%. Whole years are held out; candidate selection requires at least 5% pooled rolling-validation RMSE improvement and every fold to beat the baseline.
 
-Because 2020 has only 192 joined records from 12 districts, the primary holdout is 2019: 15,443 records from 640 districts, 54 crops and three seasons. The current selected Extra Trees model scores log-ratio R² **0.1616**, RMSE **0.6112**, and MAE **0.4508**; the median baseline scores R² **-0.0041**, RMSE **0.6689**, and MAE **0.4929**. Rolling validation across 2016–2018 gives 9.07% lower RMSE than baseline. This is a research prototype with one test year, not a validated yield forecast or crop-suitability/recommendation model. It is not integrated into the website.
+Because 2020 has only 192 joined records from 12 districts, the primary holdout is 2019: 15,443 records from 640 districts, 54 crops and three seasons. With the prior-yield feature, selected Extra Trees scores log-ratio R² **0.5647**, RMSE **0.4404**, and MAE **0.2841**; the median baseline scores R² **-0.0041**, RMSE **0.6689**, and MAE **0.4929**. Rolling validation across 2016–2018 beats baseline in all three folds (pooled RMSE 0.5435 vs 0.7533). This one-step evaluation uses prior observed outcomes and remains a research prototype with one final test year, not a multi-year forecast or crop-suitability/recommendation model. It is not integrated into the website.
 
 To reproduce without rebuilding an unchanged join:
 
 ```powershell
-python -u ml/train_india_yield.py --reuse-joined-audit --cv-max-train-rows 15000 --max-fit-rows 40000 --trees 80 --min-test-rows 1000 --min-test-districts 100
+python -u ml/train_india_yield.py --reuse-joined-audit --cv-max-train-rows 5000 --max-fit-rows 15000 --trees 40 --min-test-rows 1000 --min-test-districts 100
 ```
+
+The recorded result is preserved in [`india-yield-evaluation.json`](india-yield-evaluation.json). The full joined audit remains under `.tmp/india-yield-audit/` and is reused only after source-hash verification.
 
 The saved join is reused only if its source hashes still match. Before website use, validate outcome provenance and units, resolve legacy district matches from an authoritative crosswalk, obtain a broader later-year test set, evaluate unseen-district performance, and inspect errors by crop and season. SoilGrids are mapped estimates, not field tests; weather is gridded API data, not station readings. Yield association does not establish climate causality, field suitability, or crop recommendations.

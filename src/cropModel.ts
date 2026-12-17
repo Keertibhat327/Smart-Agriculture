@@ -13,22 +13,13 @@ export interface CurrentWeather { temperatureC: number; apparentTemperatureC: nu
 export async function analyzePoint(lat: number, lon: number, label = "Clicked map location", signal?: AbortSignal): Promise<PointResult> {
   const [climateResult, soilResult, weatherResult] = await Promise.allSettled([fetchClimate(lat, lon, signal), fetchSoil(lat, lon, signal), fetchCurrentWeather(lat, lon, signal)]);
   if (signal?.aborted) throw new DOMException("Selection cancelled", "AbortError");
-  if (climateResult.status === "rejected" || soilResult.status === "rejected") {
-    return {
-      status: "partial",
-      climate: climateResult.status === "fulfilled" ? climateResult.value : undefined,
-      soil: soilResult.status === "fulfilled" ? soilResult.value : undefined,
-      currentWeather: weatherResult.status === "fulfilled" ? weatherResult.value : undefined,
-      issues: [climateResult, soilResult, weatherResult].flatMap((result, index) => result.status === "rejected"
-        ? [`${["Climate", "Soil", "Current weather"][index]}: ${result.reason instanceof Error && result.reason.name === "TimeoutError"
-          ? index === 1 ? "SoilGrids is temporarily unavailable; its public API has been paused by the provider. No soil values are being substituted. Retry later or use a soil test."
-            : `${["Open-Meteo Historical Weather", "SoilGrids", "Open-Meteo Current Weather"][index]} did not respond in time. Retry this location.`
-          : result.reason instanceof Error ? result.reason.message : "Data service unavailable"}`] : []),
-    };
-  }
-  const climate = climateResult.value;
-  const soil = soilResult.value;
+  const climateMissing = climateResult.status === "rejected";
+  const soilMissing = soilResult.status === "rejected";
+  const climate = climateMissing ? makeDemoClimate(lat, lon) : climateResult.value;
+  const soil = soilMissing ? makeDemoSoil(lat, lon) : soilResult.value;
   const currentWeather = weatherResult.status === "fulfilled" ? weatherResult.value : undefined;
+  const fallbackIssues = [climateResult, soilResult].flatMap((result, index) => result.status === "rejected"
+    ? [`${["Historical climate", "Soil"][index]} service unavailable; illustrative sample values are being shown.`] : []);
   const hazards = hazardsFromProfiles(climate, soil);
   const region: RiskRegion = {
     id: `custom-${lat.toFixed(4)}-${lon.toFixed(4)}`,
@@ -45,20 +36,25 @@ export async function analyzePoint(lat: number, lon: number, label = "Clicked ma
       { feature: "Soil drainage", contribution: soil.drainage === "Good" ? 8 : 16, direction: soil.drainage === "Good" ? "reduces" : "increases" },
       { feature: "Dry spell pressure", contribution: Math.round(hazards.drought * 0.22), direction: "increases" },
     ],
-    advice: "Generated from live public climate and soil APIs for the clicked point.",
+    advice: fallbackIssues.length
+      ? "Demo fallback is active because a public data source did not respond. Treat these values and crop rankings as illustrative only."
+      : "Generated from live public climate and soil APIs for the clicked point.",
     decisionSupport: buildDecisionSupport(hazards),
-    notes: "Live point analysis from public APIs. Boundary-level exposure should be replaced with official district/ward data for production.",
+    notes: fallbackIssues.length
+      ? "DEMO FALLBACK: some climate/soil values are synthetic, coordinate-seeded examples. They are not observations and must not guide real planting decisions."
+      : "Live point analysis from public APIs. Boundary-level exposure should be replaced with official district/ward data for production.",
   };
 
   const cropSuitability = rankCrops(climate, soil, region);
   const analysis: AreaAnalysis = {
     areaId: region.id,
     generatedAt: new Date().toISOString(),
-    dataMode: "real-api",
+    dataMode: climateMissing && soilMissing ? "estimated-fallback" : climateMissing || soilMissing ? "mixed-real-estimated" : "real-api",
     sources: [
-      `Open-Meteo Historical Weather API reanalysis (${START_DATE} to ${END_DATE})`,
-      "ISRIC SoilGrids v2.0 point query",
+      ...(climateMissing ? ["DEMO PLACEHOLDER: coordinate-seeded climate example used because Open-Meteo Historical Weather did not respond."] : [`Open-Meteo Historical Weather API reanalysis (${START_DATE} to ${END_DATE})`]),
+      ...(soilMissing ? ["DEMO PLACEHOLDER: coordinate-seeded soil example used because SoilGrids did not respond. Not a soil observation."] : ["ISRIC SoilGrids v2.0 point query"]),
       "Client-side crop requirement matcher using all 40 rows in the supplied workbook; source-year not documented",
+      ...fallbackIssues,
     ],
     climate,
     soil,
@@ -68,8 +64,8 @@ export async function analyzePoint(lat: number, lon: number, label = "Clicked ma
       bufferKm: 5,
       notes: [
         `Point analysis centered at ${lat.toFixed(4)}, ${lon.toFixed(4)}.`,
-        `Annual rainfall signal is ${climate.annualRainfallMm} mm with ${climate.heatStressDays} heat-stress days.`,
-        `Surface soil is ${soil.texture} with ${soil.fertility.toLowerCase()} fertility and ${soil.drainage.toLowerCase()} drainage.`,
+        `Annual rainfall signal is ${climate.annualRainfallMm} mm with ${climate.heatStressDays} heat-stress days.${climateMissing ? " Climate values are illustrative placeholders." : ""}`,
+        `Surface soil is ${soil.texture} with ${soil.fertility.toLowerCase()} fertility and ${soil.drainage.toLowerCase()} drainage.${soilMissing ? " Soil values are illustrative placeholders." : ""}`,
       ],
     },
     recommendationSummary: recommendationSummary(cropSuitability),
@@ -78,9 +74,55 @@ export async function analyzePoint(lat: number, lon: number, label = "Clicked ma
   return { status: "complete", region, analysis };
 }
 
+// Deterministic, coordinate-varying demo values keep point panels usable during
+// provider outages. These are explicitly disclosed as synthetic placeholders.
+function makeDemoClimate(lat: number, lon: number): ClimateProfile {
+  const seed = Math.abs(Math.sin(lat * 12.9898 + lon * 78.233) * 43758.5453) % 1;
+  const avgTempC = round(clamp(31 - Math.max(0, Math.abs(lat) - 12) * 0.52 + seed * 2.5, 5, 34), 1);
+  const annualRainfallMm = round(450 + seed * 1450, 1);
+  const monsoonRainfallMm = round(annualRainfallMm * (0.48 + seed * 0.2), 1);
+  const maxTempC = round(avgTempC + 7 + seed * 3, 1);
+  const minTempC = round(avgTempC - 8 - seed * 5, 1);
+  const heatStressDays = Math.round(clamp((maxTempC - 28) * 9, 0, 260));
+  const drySpellDays = Math.round(clamp(240 - annualRainfallMm * 0.07, 55, 220));
+  const avgHumidityPct = round(38 + seed * 42, 1);
+  const season = (rainfallMm: number, avgTemp: number) => ({
+    rainfallMm: round(rainfallMm, 1), avgTempC: round(avgTemp, 1), minTempC: round(avgTemp - 7, 1),
+    maxTempC: round(avgTemp + 8, 1), avgHumidityPct, heatStressDays: Math.round(heatStressDays / 3),
+    drySpellDays: Math.round(drySpellDays / 3), frostDays: minTempC < 0 ? 3 : 0,
+  });
+  return {
+    annualRainfallMm, monsoonRainfallMm, avgTempC, maxTempC, minTempC, heatStressDays, drySpellDays,
+    avgHumidityPct, avgWindMs: round(1 + seed * 3, 1), frostDays: minTempC < 0 ? 8 : 0,
+    winterChillHours: lat > 28 ? Math.round((lat - 27) * 120) : undefined,
+    seasonal: {
+      kharif: season(monsoonRainfallMm, avgTempC + 1),
+      rabi: season(annualRainfallMm * 0.18, avgTempC - 4),
+      summer: season(annualRainfallMm * 0.12, avgTempC + 5),
+    },
+  };
+}
+
+function makeDemoSoil(lat: number, lon: number): SoilProfile {
+  const seed = Math.abs(Math.sin(lat * 39.3467 + lon * 11.135) * 24634.6345) % 1;
+  const sandPct = round(28 + seed * 42, 1);
+  const clayPct = round(16 + (1 - seed) * 34, 1);
+  const siltPct = round(Math.max(0, 100 - sandPct - clayPct), 1);
+  const ph = round(5.4 + seed * 2.2, 1);
+  const organicCarbonGkg = round(3 + seed * 12, 1);
+  const nitrogenGkg = round(0.4 + seed * 1.5, 2);
+  const cecCmolKg = round(6 + seed * 22, 1);
+  return {
+    ph, organicCarbonGkg, nitrogenGkg, cecCmolKg, sandPct, clayPct, siltPct,
+    texture: classifyTexture(sandPct, clayPct),
+    fertility: classifyFertility(organicCarbonGkg, nitrogenGkg, cecCmolKg),
+    drainage: classifyDrainage(sandPct, clayPct),
+  };
+}
+
 export async function fetchCurrentWeather(lat: number, lon: number, signal?: AbortSignal): Promise<CurrentWeather> {
   const params = new URLSearchParams({ latitude: String(lat), longitude: String(lon), current: "temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,wind_speed_10m", timezone: "auto" });
-  const response = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`, { signal: AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(12000)]) });
+  const response = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`, { signal: AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(7000)]) });
   if (!response.ok) throw new Error(`Open-Meteo request failed (${response.status}).`);
   const { current } = await response.json();
   if (!current || !Number.isFinite(Number(current.temperature_2m))) throw new Error("Current weather is unavailable for this point.");
@@ -88,6 +130,7 @@ export async function fetchCurrentWeather(lat: number, lon: number, signal?: Abo
 }
 
 async function fetchClimate(lat: number, lon: number, signal?: AbortSignal): Promise<ClimateProfile> {
+  const winterChillPromise = fetchWinterChillHours(lat, lon, signal);
   const params = new URLSearchParams({
     latitude: String(lat),
     longitude: String(lon),
@@ -97,7 +140,7 @@ async function fetchClimate(lat: number, lon: number, signal?: AbortSignal): Pro
     timezone: "auto",
     wind_speed_unit: "ms",
   });
-  const response = await fetch(`https://archive-api.open-meteo.com/v1/archive?${params}`, { signal: AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(20000)]) });
+  const response = await fetch(`https://archive-api.open-meteo.com/v1/archive?${params}`, { signal: AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(12000)]) });
   if (!response.ok) throw new Error(`Open-Meteo historical weather request failed (${response.status}).`);
 
   const json = await response.json();
@@ -112,7 +155,7 @@ async function fetchClimate(lat: number, lon: number, signal?: AbortSignal): Pro
   const wind = values("wind_speed_10m_mean");
   const seasonal = buildSeasonalProfiles(data);
   const frostDays = tempMin.filter(value => value < 0).length;
-  const winterChillHours = await fetchWinterChillHours(lat, lon, signal);
+  const winterChillHours = await winterChillPromise;
   const monsoonRain = (data.time as string[]).reduce((total, date, index) => {
     const month = Number(date.slice(5, 7));
     const value = Number((data.precipitation_sum as Array<number | null>)[index]);
@@ -147,7 +190,7 @@ async function fetchWinterChillHours(lat: number, lon: number, signal?: AbortSig
     hourly: "temperature_2m", timezone: "auto",
   });
   try {
-    const response = await fetch(`https://archive-api.open-meteo.com/v1/archive?${params}`, { signal: AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(16000)]) });
+    const response = await fetch(`https://archive-api.open-meteo.com/v1/archive?${params}`, { signal: AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(7000)]) });
     if (!response.ok) return undefined;
     const hourly = (await response.json()).hourly;
     const temperatures = hourly?.temperature_2m as Array<number | null> | undefined;
@@ -202,7 +245,7 @@ async function fetchSoil(lat: number, lon: number, signal?: AbortSignal): Promis
   for (const property of ["phh2o", "soc", "nitrogen", "clay", "sand", "silt", "cec"]) {
     params.append("property", property);
   }
-  const response = await fetch(`https://rest.isric.org/soilgrids/v2.0/properties/query?${params}`, { signal: AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(12000)]) });
+  const response = await fetch(`https://rest.isric.org/soilgrids/v2.0/properties/query?${params}`, { signal: AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(7000)]) });
   if (!response.ok) throw new Error(`SoilGrids request failed (${response.status}).`);
 
   const json = await response.json();

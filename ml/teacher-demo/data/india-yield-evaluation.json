@@ -1,0 +1,401 @@
+{
+  "name": "India crop-yield baseline",
+  "status": "evaluated",
+  "reason": null,
+  "generatedAt": "2026-12-11T04:40:55.625283+00:00",
+  "sources": {
+    "productionCsv": {
+      "path": "ml/data/india_crop_production.csv",
+      "sha256": "437dc5892007c29b29aacea843729e53c8e84904a8ada7116e83ec92a83e4e11"
+    },
+    "masterWorkbook": {
+      "path": "ml/data/india_agri_master_dataset-v4.xlsx",
+      "sha256": "8f4193f5ac6ea6c999661b8c3277efdcaf2f532b887e5258e846fc56c7307522"
+    },
+    "weatherCsv": {
+      "path": "ml/data/observed_weather_monthly.csv",
+      "sha256": "e626df898c8b5e9663470037a3fc0380b03b9070560c3d75957f4506b32f54d0"
+    },
+    "soilCsv": {
+      "path": "ml/data/observed_soil_soilgrids.csv",
+      "sha256": "db79e719135d7c57d035cb8870c7a3fc54ddeeb54c8602b25b563e235608b9fc"
+    }
+  },
+  "geography": {
+    "masterRows": 791,
+    "distinctLgdcodes": 784,
+    "districtCodesUsedByMultipleRows": 7,
+    "productionRowsMatchedToGeo": 313227,
+    "productionRowMatchRate": 0.9068,
+    "distinctUnmatchedProductionDistricts": 133,
+    "weatherDistrictCount": 784,
+    "soilDistrictCount": 783,
+    "soilRowsWithPh": 301
+  },
+  "outcomes": {
+    "inputRows": 345407,
+    "cropYears": [
+      "1997-98",
+      "1998-99",
+      "1999-00",
+      "2000-01",
+      "2001-02",
+      "2002-03",
+      "2003-04",
+      "2004-05",
+      "2005-06",
+      "2006-07",
+      "2007-08",
+      "2008-09",
+      "2009-10",
+      "2010-11",
+      "2011-12",
+      "2012-13",
+      "2013-14",
+      "2014-15",
+      "2015-16",
+      "2016-17",
+      "2017-18",
+      "2018-19",
+      "2019-20",
+      "2020-21"
+    ],
+    "lastCropYearInputRows": 319,
+    "units": {
+      "Tonnes": 331686,
+      "Bales": 10794,
+      "Nuts": 2927
+    },
+    "cropNamesExactMatchedToMasterRequirements": 14,
+    "distinctCropNames": 56
+  },
+  "join": {
+    "rowsWithCompleteWeatherAndPositiveYield": 132474,
+    "completeWeatherYears": [
+      2010,
+      2011,
+      2012,
+      2013,
+      2014,
+      2015,
+      2016,
+      2017,
+      2018,
+      2019,
+      2020
+    ],
+    "completeWeatherRowsByCropYear": {
+      "2010": 11557,
+      "2011": 12520,
+      "2012": 11967,
+      "2013": 12953,
+      "2014": 12320,
+      "2015": 13037,
+      "2016": 13751,
+      "2017": 14183,
+      "2018": 14551,
+      "2019": 15443,
+      "2020": 192
+    },
+    "joinedRowsWithSoilPh": 99665,
+    "completeWeatherRowsWithSoilPh": 44010,
+    "completeWeatherRowSoilPhCoverage": 0.3322,
+    "joinKey": "lgd_district_code + normalized state + normalized district + crop-year + season; code-only joins are rejected",
+    "seasonWindows": {
+      "kharif": [
+        [
+          0,
+          6
+        ],
+        [
+          0,
+          7
+        ],
+        [
+          0,
+          8
+        ],
+        [
+          0,
+          9
+        ],
+        [
+          0,
+          10
+        ]
+      ],
+      "rabi": [
+        [
+          0,
+          11
+        ],
+        [
+          0,
+          12
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          3
+        ]
+      ],
+      "whole year": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          0,
+          4
+        ],
+        [
+          0,
+          5
+        ],
+        [
+          0,
+          6
+        ],
+        [
+          0,
+          7
+        ],
+        [
+          0,
+          8
+        ],
+        [
+          0,
+          9
+        ],
+        [
+          0,
+          10
+        ],
+        [
+          0,
+          11
+        ],
+        [
+          0,
+          12
+        ]
+      ]
+    }
+  },
+  "evaluation": {
+    "algorithm": "log yield-ratio target with district-season climate anomalies and the latest prior district-crop-season yield; rolling-origin selection requires at least 5% pooled RMSE improvement and lower RMSE in every fold; final-year holdout remains untouched",
+    "trainingCaps": {
+      "cvMaxTrainRowsPerFold": 5000,
+      "maxFinalFitRows": 15000,
+      "treesPerCandidate": 40
+    },
+    "target": "log(yield / training median within crop-season-production-unit); baseline is 0 (ratio 1)",
+    "split": "all crop years before 2019 train; 2019 test",
+    "trainRows": 116839,
+    "testRows": 15443,
+    "candidateTrainRowsBeforeSupportedCropGroups": 116839,
+    "candidateTestRowsBeforeSupportedCropGroups": 15443,
+    "trainYears": [
+      2010,
+      2011,
+      2012,
+      2013,
+      2014,
+      2015,
+      2016,
+      2017,
+      2018
+    ],
+    "testYears": [
+      2019
+    ],
+    "testDistrictCount": 640,
+    "testCropCount": 54,
+    "testSeasonCount": 3,
+    "laterWeatherYearsExcludedFromPrimaryTest": [
+      2020
+    ],
+    "metrics": {
+      "r2": 0.5647,
+      "rmse": 0.4404,
+      "mae": 0.2841,
+      "baseline_r2": -0.0041,
+      "baseline_rmse": 0.6689,
+      "baseline_mae": 0.4929,
+      "beatsBaseline": true,
+      "rmseReductionVsBaselinePct": 34.16,
+      "maeReductionVsBaselinePct": 42.36
+    },
+    "rollingValidationYears": [
+      2016,
+      2017,
+      2018
+    ],
+    "candidateScores": [
+      {
+        "name": "random_forest_leaf_5",
+        "validationRmse": 0.5447,
+        "baselineRmse": 0.7533,
+        "beatsBaseline": true,
+        "validationRmseReductionPct": 27.69,
+        "passesQualityGate": true,
+        "folds": [
+          {
+            "year": 2016,
+            "rows": 13751,
+            "rmse": 0.5564,
+            "baselineRmse": 0.7338
+          },
+          {
+            "year": 2017,
+            "rows": 14181,
+            "rmse": 0.5994,
+            "baselineRmse": 0.7998
+          },
+          {
+            "year": 2018,
+            "rows": 14551,
+            "rmse": 0.4726,
+            "baselineRmse": 0.7242
+          }
+        ]
+      },
+      {
+        "name": "random_forest_leaf_20",
+        "validationRmse": 0.5455,
+        "baselineRmse": 0.7533,
+        "beatsBaseline": true,
+        "validationRmseReductionPct": 27.58,
+        "passesQualityGate": true,
+        "folds": [
+          {
+            "year": 2016,
+            "rows": 13751,
+            "rmse": 0.5582,
+            "baselineRmse": 0.7338
+          },
+          {
+            "year": 2017,
+            "rows": 14181,
+            "rmse": 0.5991,
+            "baselineRmse": 0.7998
+          },
+          {
+            "year": 2018,
+            "rows": 14551,
+            "rmse": 0.4739,
+            "baselineRmse": 0.7242
+          }
+        ]
+      },
+      {
+        "name": "extra_trees_leaf_10_no_district_id",
+        "validationRmse": 0.5435,
+        "baselineRmse": 0.7533,
+        "beatsBaseline": true,
+        "validationRmseReductionPct": 27.85,
+        "passesQualityGate": true,
+        "folds": [
+          {
+            "year": 2016,
+            "rows": 13751,
+            "rmse": 0.5578,
+            "baselineRmse": 0.7338
+          },
+          {
+            "year": 2017,
+            "rows": 14181,
+            "rmse": 0.5979,
+            "baselineRmse": 0.7998
+          },
+          {
+            "year": 2018,
+            "rows": 14551,
+            "rmse": 0.469,
+            "baselineRmse": 0.7242
+          }
+        ]
+      },
+      {
+        "name": "hist_gradient_boosting_no_district_id",
+        "validationRmse": 0.5464,
+        "baselineRmse": 0.7533,
+        "beatsBaseline": true,
+        "validationRmseReductionPct": 27.47,
+        "passesQualityGate": true,
+        "folds": [
+          {
+            "year": 2016,
+            "rows": 13751,
+            "rmse": 0.5589,
+            "baselineRmse": 0.7338
+          },
+          {
+            "year": 2017,
+            "rows": 14181,
+            "rmse": 0.5998,
+            "baselineRmse": 0.7998
+          },
+          {
+            "year": 2018,
+            "rows": 14551,
+            "rmse": 0.4751,
+            "baselineRmse": 0.7242
+          }
+        ]
+      }
+    ],
+    "selectedCandidate": "extra_trees_leaf_10_no_district_id",
+    "evaluationOnlyArtifact": "ml/artifacts/india-yield-evaluation-only.joblib",
+    "modelInputs": [
+      "crop",
+      "season_key",
+      "production_unit",
+      "rainfall_mm",
+      "tmin_c",
+      "tmax_c",
+      "tmean_c",
+      "humidity_pct",
+      "dry_days",
+      "heat_event_days",
+      "frost_event_days",
+      "chill_hours_month",
+      "rainfall_mm_anom",
+      "tmin_c_anom",
+      "tmax_c_anom",
+      "tmean_c_anom",
+      "humidity_pct_anom",
+      "dry_days_anom",
+      "heat_event_days_anom",
+      "frost_event_days_anom",
+      "chill_hours_month_anom",
+      "prior_log_yield_index"
+    ],
+    "soilIncludedInModel": false
+  },
+  "limitations": [
+    "The production CSV source and labels require independent provenance and unit verification.",
+    "A yield association model predicts historical yield index, not crop suitability, yield in physical units, or causal climate effects.",
+    "Weather joins are only as reliable as the district crosswalk and seasonal definitions; boundaries and crop-year conventions need validation.",
+    "Soil values remain null when unavailable and mapped estimates are not field-test measurements.",
+    "Yield units vary; normalization is within crop, season and production unit and is not a cross-crop comparison.",
+    "The model must remain evaluation-only unless it beats a simple baseline on rolling validation and a separate latest-year test.",
+    "The prior-yield feature requires a previously observed yield for the same district/crop/season/unit. Evaluation is one-step ahead; performance may differ when that input is unavailable or for multi-year forecasts."
+  ]
+}

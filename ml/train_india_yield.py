@@ -304,6 +304,12 @@ def main() -> int:
     valid["yield_group"] = (
         valid["crop"].astype(str) + "|" + valid["season_key"].astype(str) + "|" + valid["production_unit"].astype(str)
     )
+    # One-step autoregressive signal: the latest earlier yield for this exact
+    # district/crop/season/unit. Sorting and uniqueness checks ensure no same-year
+    # or future outcome can enter this feature.
+    valid = valid.sort_values(["crop_year", "lgd_district_code", "crop", "season_key", "production_unit"])
+    lag_key = ["lgd_district_code", "crop", "season_key", "production_unit"]
+    valid["prior_yield_value"] = valid.groupby(lag_key, sort=False).yield_value.shift(1)
 
     OUTPUT.mkdir(parents=True, exist_ok=True)
     if not args.reuse_joined_audit:
@@ -331,10 +337,15 @@ def main() -> int:
     if not train.empty:
         train["log_yield_index"] = np.log(train.yield_value / train.yield_group.map(train_medians))
         test["log_yield_index"] = np.log(test.yield_value / test.yield_group.map(train_medians))
+        for frame in (train, test):
+            frame["prior_log_yield_index"] = np.log(
+                frame.prior_yield_value / frame.yield_group.map(train_medians)
+            ).replace([np.inf, -np.inf], np.nan).fillna(0.0)
 
     soil_coverage = float(valid["soil_ph"].notna().mean()) if "soil_ph" in valid and len(valid) else 0.0
     # Soil measurements are included in the joined audit. Use them as model inputs only with broad coverage.
     model_numeric = [c for c in [*WEATHER_COLUMNS, *ANOMALY_FEATURES] if c in valid.columns]
+    model_numeric.append("prior_log_yield_index")
     if soil_coverage >= 0.80:
         model_numeric += [c for c in NUMERIC_FEATURES if c.startswith("soil_") or c in {"sand_pct", "silt_pct", "clay_pct", "organic_carbon_pct"} if c in valid.columns]
     categorical = [c for c in CATEGORICAL_FEATURES if c in valid.columns]
@@ -409,6 +420,10 @@ def main() -> int:
                     continue
                 fold_train["fold_log_yield_index"] = np.log(fold_train.yield_value / fold_train.yield_group.map(fold_medians))
                 fold_test["fold_log_yield_index"] = np.log(fold_test.yield_value / fold_test.yield_group.map(fold_medians))
+                for frame in (fold_train, fold_test):
+                    frame["prior_log_yield_index"] = np.log(
+                        frame.prior_yield_value / frame.yield_group.map(fold_medians)
+                    ).replace([np.inf, -np.inf], np.nan).fillna(0.0)
                 if len(fold_train) < args.min_train_rows or len(fold_test) < 2:
                     continue
                 if args.cv_max_train_rows > 0 and len(fold_train) > args.cv_max_train_rows:
@@ -537,7 +552,7 @@ def main() -> int:
             "seasonWindows": {key: [[offset, month] for offset, month in value] for key, value in SEASON_MONTHS.items()},
         },
         "evaluation": {
-            "algorithm": "log yield-ratio target with district-season anomalies against strictly prior climate; rolling-origin selection requires at least 5% pooled RMSE improvement and lower RMSE in every fold; final-year holdout remains untouched",
+            "algorithm": "log yield-ratio target with district-season climate anomalies and the latest prior district-crop-season yield; rolling-origin selection requires at least 5% pooled RMSE improvement and lower RMSE in every fold; final-year holdout remains untouched",
             "trainingCaps": {"cvMaxTrainRowsPerFold": args.cv_max_train_rows, "maxFinalFitRows": args.max_fit_rows, "treesPerCandidate": args.trees},
             "target": "log(yield / training median within crop-season-production-unit); baseline is 0 (ratio 1)",
             "split": f"all crop years before {latest_year} train; {latest_year} test" if latest_year is not None else None,
@@ -563,13 +578,18 @@ def main() -> int:
             "The production CSV source and labels require independent provenance and unit verification.",
             "A yield association model predicts historical yield index, not crop suitability, yield in physical units, or causal climate effects.",
             "Weather joins are only as reliable as the district crosswalk and seasonal definitions; boundaries and crop-year conventions need validation.",
+            "The lag feature requires a previously observed yield for the same district/crop/season/unit. Evaluation is one-step ahead; performance may differ when that input is unavailable or for multi-year forecasts.",
             "Soil values remain null when unavailable and mapped estimates are not field-test measurements.",
             "Yield units vary; normalization is within crop, season and production unit and is not a cross-crop comparison.",
             "The model must remain evaluation-only unless it beats a simple baseline on rolling validation and a separate latest-year test.",
         ],
     }
-    (OUTPUT / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
-    print(json.dumps({"status": status, "reason": reason, "report": str(OUTPUT / 'report.json'), "evaluation": report["evaluation"], "coverage": report["join"]}, indent=2))
+    report_path = OUTPUT / "report.json"
+    report_path.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+    (ROOT / "ml" / "india-yield-evaluation.json").write_text(
+        json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
+    print(json.dumps({"status": status, "reason": reason, "report": str(report_path), "evaluation": report["evaluation"], "coverage": report["join"]}, indent=2))
     return 0
 
 

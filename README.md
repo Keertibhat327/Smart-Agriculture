@@ -160,18 +160,19 @@ The recorded state-held-out evaluation has 20,720 training pairs and 6,510 held-
 
 ### 3. Bengaluru Rural yield pilot — experimental, shown in the dashboard
 
-`ml/train_pilot.py` trains a retrospective Random Forest regressor on 292 training records (1997–2010) and tests on 80 later records (2011–2014), covering 14 crops. Hoskote is the climate proxy; production labels represent Bengaluru Rural, not measured Hoskote fields. The target is a dimensionless crop/season-relative yield index, not tonnes per hectare.
+`ml/train_pilot.py` trains a retrospective Random Forest regressor on 292 training records (1997–2010) and tests on 80 later records (2011–2014), covering 14 crops. Hoskote is the climate proxy; production labels represent Bengaluru Rural, not measured Hoskote fields. The target is a dimensionless crop/season-relative yield index, not tonnes per hectare. The updated rolling one-step model has MAE 0.1879 (median baseline 0.2222) and R² 0.0859. It remains a weak local pilot.
 
 | Metric | Model | Historical crop/season median baseline |
 | --- | ---: | ---: |
-| Test MAE | 0.2171 index units | 0.2222 index units |
-| Test R² | -0.1096 | — |
+| Test MAE | 0.1879 index units | 0.2222 index units |
+| Test RMSE | 0.2614 index units | 0.2815 index units |
+| Test R² | 0.0859 | — |
 
-The approximately 2.3% MAE reduction is small; negative R² indicates weak generalization. This experiment shows a reproducible offline training/evaluation pipeline, not a dependable crop forecast. Details and commands are in [`ml/README.md`](ml/README.md).
+The one-step holdout uses the previous observed crop-season yield for later predictions. R² remains modest, so this is not a dependable crop forecast. Details and commands are in [`ml/README.md`](ml/README.md).
 
 ### 4. India-wide yield experiment — not integrated into the website
 
-`ml/train_india_yield.py` joins production outcomes to seasonal weather via district reconciliation. The documented run uses a 2019 temporal holdout of 15,443 records across 640 districts, 54 crops, and three seasons. Extra Trees achieved log-ratio R² 0.1616, RMSE 0.6112, and MAE 0.4508; the median baseline achieved R² -0.0041, RMSE 0.6689, and MAE 0.4929. Rolling validation across 2016–2018 showed 9.07% lower RMSE than baseline. This remains an experimental retrospective model with a limited test design; it does not currently serve the site or make crop recommendations.
+`ml/train_india_yield.py` joins production outcomes to seasonal weather via district reconciliation. The updated one-step model includes the most recent earlier yield for the same district, crop, season, and production unit. On a 2019 temporal holdout of 15,443 records across 640 districts, 54 crops, and three seasons, Extra Trees achieved log-ratio R² **0.5647**, RMSE **0.4404**, and MAE **0.2841**; the median baseline achieved R² -0.0041, RMSE 0.6689, and MAE 0.4929. All 2016–2018 validation folds beat baseline RMSE. This is a broader India-wide model and a different target from the Bengaluru pilot; scores are not directly comparable. Prior observed yield must be available, so this is not a multi-year forecast. It remains evaluation-only, is not connected to the website, and does not make crop recommendations. Detailed metrics and sources are in [`ml/india-yield-evaluation.json`](ml/india-yield-evaluation.json).
 
 ### SHAP and explanations
 

@@ -498,7 +498,6 @@ export default function App() {
               geojson={data.geojson}
               computations={computations}
               selectedId={pointLocation ? "" : selectedRegion.id}
-              onSelect={handlePolygonSelect}
               onPointAnalyze={handlePointAnalyze}
               location={pointLocation ?? selectedRegion.centroid}
             />

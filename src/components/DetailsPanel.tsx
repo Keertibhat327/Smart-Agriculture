@@ -21,6 +21,10 @@ export default function DetailsPanel({ region, computation, analysis, onExportCs
       <div className="area-subtitle"><span>{region.taluk}</span><span>{analysis ? new Date(analysis.generatedAt).toLocaleDateString() : "Sample area"}</span></div>
       {region.id.startsWith("custom-") && <p className="coordinate-note">{region.centroid.map(n => n.toFixed(4)).join(", ")} · Nearest mapped locality</p>}
     </section>
+    {analysis && (analysis.dataMode === "estimated-fallback" || analysis.dataMode === "mixed-real-estimated") && <section className="condition-summary sample-data-banner" role="note">
+      <strong>DEMO SAMPLE DATA IS ACTIVE</strong>
+      <p>A live climate or soil source did not respond. Some values and crop scores below are synthetic examples that vary by clicked coordinates. They are not measured conditions or planting advice.</p>
+    </section>}
     <section className="condition-summary">
       <span className="eyebrow">Area conditions</span><p>{analysis?.recommendationSummary ?? region.advice}</p>
       <div className="action-row"><Droplets size={16} /><span>Drainage</span><strong>{soil?.drainage ?? "Unavailable"}</strong></div>
