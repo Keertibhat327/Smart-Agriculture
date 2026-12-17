@@ -113,6 +113,9 @@ input[type="range"],input[type="checkbox"] { accent-color: var(--green); }
 .area-title h2 { font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
 .area-subtitle { display: flex; justify-content: space-between; gap: 10px; color: var(--muted); font-size: 10px; margin-top: 5px; }
 .condition-summary p { font-size: 12px; line-height: 1.65; margin: 7px 0 12px; }
+.condition-heading { display: flex; align-items: center; gap: 6px; }
+.condition-heading .eyebrow { margin: 0; }
+.demo-marker { display: inline-grid; place-items: center; width: 16px; height: 16px; border: 1px solid var(--line); border-radius: 4px; color: var(--muted); font-size: 10px; font-weight: 700; line-height: 1; }
 .action-row { display: flex; align-items: center; gap: 8px; font-size: 11px; padding: 10px 0; border-top: 1px solid var(--line); }
 .action-row svg { color: var(--green); }
 .action-row strong { margin-left: auto; font-weight: 400; color: var(--muted); }
